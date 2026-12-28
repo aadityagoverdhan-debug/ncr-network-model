@@ -1,0 +1,80 @@
+{
+  "_instructions": "NCR Warehouse Network Redesign — Input Assumptions. Please fill in the correct values for your team's section. Leave other sections as-is. When done, save and share back.",
+  "_last_updated": "2026-12-28",
+  "_updated_by": "",
+
+  "vehicle_costs": {
+    "_note": "VEHICLE TEAM: Please fill these. Cost per one-way trip from WH to Dark Store. Includes fuel, driver, tolls.",
+    "tata_ace_upto_1T": {
+      "cost_per_trip_rs": 1500,
+      "max_load_kg": 1000,
+      "_note": "Tata Ace / Chota Hathi, max 1 ton"
+    },
+    "bolero_pickup_upto_2T": {
+      "cost_per_trip_rs": 2500,
+      "max_load_kg": 2000,
+      "_note": "Bolero Pickup / similar, max 2 tons"
+    },
+    "eicher_upto_5T": {
+      "cost_per_trip_rs": 4500,
+      "max_load_kg": 5000,
+      "_note": "Eicher 14ft / similar, max 5 tons"
+    },
+    "large_truck_upto_7T": {
+      "cost_per_trip_rs": 6000,
+      "max_load_kg": 7000,
+      "_note": "17ft truck / similar, max 7 tons"
+    },
+    "per_km_surcharge_beyond_30km": {
+      "rs_per_km": 8,
+      "_note": "Additional cost per km for distances beyond 30km from WH"
+    },
+    "road_distance_factor": {
+      "multiplier": 1.3,
+      "_note": "Multiply straight-line distance by this to get approximate road distance. 1.3 = roads are ~30% longer than straight line in NCR"
+    }
+  },
+
+  "dark_store_logistics": {
+    "_note": "VEHICLE TEAM: How much weight does each Dark Store receive daily?",
+    "avg_ds_daily_weight_kg": 800,
+    "stn_trips_per_day_per_ds": 1,
+    "_note2": "If some DS get 2 trips/day, use the average across all DS"
+  },
+
+  "warehouse_costs": {
+    "_note": "WAREHOUSE TEAM: Rent and area assumptions",
+    "rent_per_sqft_new_wh": 25,
+    "per_wh_area_sqft_2wh_scenario": 60000,
+    "single_wh_area_multiplier": 1.6,
+    "_note2": "1 WH area = per_wh_area × multiplier. E.g., 60K × 1.6 = 96K sqft for single WH. 2 WHs = 60K each = 120K total.",
+    "existing_wh_rent_monthly": {
+      "gurgaon_rs_lakh": 14.5,
+      "sonipat_rs_lakh": 10.4,
+      "bahadurgarh_rs_lakh": 12.6
+    }
+  },
+
+  "labor_ctc": {
+    "_note": "HR TEAM: Semi-skilled daily CTC by location",
+    "haryana_per_day_rs": 660,
+    "up_ncr_dadri_noida_per_day_rs": 604,
+    "up_other_hapur_meerut_per_day_rs": 570,
+    "lko_vns_per_day_rs": 570,
+    "patna_per_day_rs": 490,
+    "_note2": "These are NOT used in the transport comparison but kept for reference"
+  },
+
+  "network_assumptions": {
+    "total_monthly_gmv_cr": 45,
+    "avg_spokes_per_dark_store": 5,
+    "total_active_spokes": 153
+  },
+
+  "candidate_locations": {
+    "_note": "Locations being evaluated for new WH. Add/remove as needed.",
+    "haryana": ["Palwal", "Dharuhera", "Rewari", "Panipat", "Karnal", "Gurgaon area", "Sonipat area", "Bahadurgarh area"],
+    "up_ncr": ["Gr. Noida"],
+    "up_other": ["Hapur", "Khurja", "Meerut", "Bulandshahr"]
+  }
+}
