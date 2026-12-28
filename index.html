@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NCR Warehouse Network Redesign</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e0e0e0}
+.header{background:#1a1d27;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a2d3a}
+.header h1{font-size:18px;color:#60a5fa}
+.header .subtitle{font-size:12px;color:#6b7280}
+.container{display:flex;height:calc(100vh - 50px);overflow:hidden}
+.sidebar{width:340px;background:#1a1d27;overflow-y:auto;padding:14px;border-right:1px solid #2a2d3a;flex-shrink:0}
+.map-area{flex:1;display:flex;flex-direction:column;min-width:0}
+#map{height:calc(100vh - 330px);width:100%;position:relative;z-index:1}
+.results-panel{height:280px;background:#1a1d27;border-top:2px solid #3b82f6;overflow-y:auto;padding:14px 20px;flex-shrink:0}
+h2{font-size:12px;color:#818cf8;margin:14px 0 6px;text-transform:uppercase;letter-spacing:1px}
+h3{font-size:13px;color:#e0e0e0;margin:6px 0}
+.tabs{display:flex;gap:0;margin-bottom:14px;background:#252836;border-radius:8px;padding:3px}
+.tab{flex:1;padding:8px 4px;background:transparent;border:none;color:#6b7280;cursor:pointer;font-size:11px;border-radius:6px;font-weight:600;text-align:center}
+.tab.active{background:#3b82f6;color:#fff}
+.tab:hover:not(.active){background:#353848}
+label{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:4px 0;color:#9ca3af}
+input[type=number]{background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:4px 6px;border-radius:4px;font-size:12px;width:80px;text-align:right}
+select{background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:4px 6px;border-radius:4px;font-size:12px;width:140px}
+.btn{background:#3b82f6;color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700;width:100%;margin:12px 0;letter-spacing:0.5px}
+.btn:hover{background:#2563eb}
+.section{background:#252836;border-radius:8px;padding:10px 12px;margin:8px 0}
+.section-title{font-size:11px;color:#818cf8;font-weight:600;margin-bottom:6px}
+.metric{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f2230;font-size:13px}
+.metric:last-child{border-bottom:none}
+.metric .label{color:#9ca3af}
+.metric .val{font-weight:700}
+.good{color:#10b981}.warn{color:#f59e0b}.bad{color:#ef4444}.blue{color:#60a5fa}
+table{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0}
+th{background:#1a1d27;padding:5px 8px;text-align:left;color:#818cf8;position:sticky;top:0;font-weight:600}
+td{padding:4px 8px;border-bottom:1px solid #1f2230}
+tr:hover td{background:#2a2d3a}
+tr.winner td{background:#1a2e1a !important}
+.rank{display:inline-block;width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;font-size:10px;font-weight:700;margin-right:4px}
+.rank-1{background:#10b981;color:#fff}
+.rank-2{background:#3b82f6;color:#fff}
+.rank-3{background:#6b7280;color:#fff}
+.recommendation{background:#1a2e1a;border:1px solid #10b981;border-radius:8px;padding:12px;margin:10px 0}
+.recommendation h3{color:#10b981;margin:0 0 6px}
+.recommendation p{font-size:12px;color:#9ca3af;margin:2px 0}
+.cost-bar{height:6px;border-radius:3px;background:#252836;margin:3px 0}
+.cost-fill{height:100%;border-radius:3px}
+.info-box{background:#252836;border-left:3px solid #3b82f6;padding:8px 12px;margin:8px 0;font-size:11px;color:#9ca3af;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="header">
+<div><h1>NCR Warehouse Network Redesign</h1><div class="subtitle">Interactive cost optimisation model — 153 active spokes, 3 existing WHs</div></div>
+<div style="font-size:11px;color:#6b7280">Dadri: Closed | GGN CDC: Closed</div>
+</div>
+<div class="container">
+<div class="sidebar">
+<div class="tabs">
+<button class="tab active" onclick="switchTab(0)">DS Network</button>
+<button class="tab" onclick="switchTab(1)">1 WH</button>
+<button class="tab" onclick="switchTab(2)">2 WH (Existing)</button>
+<button class="tab" onclick="switchTab(3)">2 WH (New)</button>
+<button class="tab" onclick="switchTab(4)">Compare</button>
+</div>
+
+<h2>Network Settings</h2>
+<label>Monthly GMV (₹ Cr) <input type="number" id="totalGMV" value="45" step="1"></label>
+<label>Avg spokes per DS <input type="number" id="spokesPerDS" value="5" min="3" max="10"></label>
+<label>DS count (0=auto) <input type="number" id="dsCount" value="0" step="1"></label>
+
+<h2>Transport Cost (per trip)</h2>
+<div class="info-box">Step function: vehicle size depends on DS daily weight. Bigger DS = bigger truck = higher cost/unit.</div>
+<label>Tata Ace (≤1T) <input type="number" id="costAce" value="1500"></label>
+<label>Bolero (≤2T) <input type="number" id="costBolero" value="2500"></label>
+<label>Eicher (≤5T) <input type="number" id="costEicher" value="4500"></label>
+<label>14ft truck (≤7T) <input type="number" id="cost14ft" value="6000"></label>
+<label>DS daily weight (kg) <input type="number" id="dsWeight" value="800"></label>
+<label>STN trips/day <input type="number" id="stnTrips" value="1"></label>
+<label>₹/km beyond 30km <input type="number" id="perKm" value="8"></label>
+<label>Road distance factor <input type="number" id="roadFactor" value="1.3" step="0.1"></label>
+
+<h2>Warehouse Costs</h2>
+<label>Rent ₹/sqft (new WH) <input type="number" id="rentPerSqft" value="25"></label>
+<label>Per WH area (2-WH) sqft <input type="number" id="whArea" value="60000"></label>
+<label>1-WH area multiplier <input type="number" id="areaMultiplier" value="1.6" step="0.1"></label>
+<div class="info-box">1 WH area = per-WH area × multiplier (60K × 1.6 = 96K sqft). 2 WHs = 60K each. Economies of scale mean 1 WH needs less than 2× area.</div>
+<div class="info-box">Only Rent + STN Transport compared.<br>MP & OPEX same everywhere — excluded.<br>Road factor 1.3× converts straight-line to actual road distance.</div>
+
+<h2>Existing WH Rent (₹L/month)</h2>
+<div class="section">
+<label>Gurgaon <input type="number" id="ggnRent" value="14.5" step="0.1"></label>
+<label>Sonipat <input type="number" id="snpRent" value="10.4" step="0.1"></label>
+<label>Bahadurgarh <input type="number" id="bdhRent" value="12.6" step="0.1"></label>
+</div>
+
+<button class="btn" onclick="run()">▶ Run Simulation</button>
+</div>
+
+<div class="map-area">
+<div id="map"></div>
+<div class="results-panel" id="results">
+<div class="info-box" style="border-color:#f59e0b">
+<b>How to use:</b> Select a scenario tab (DS Network / 1 WH / 2 WH), adjust inputs, then click <b>Run Simulation</b>. The map will show spoke clusters, DS locations, and optimal WH placement. Results appear here with cost breakdown and recommendations.
+</div>
+</div>
+</div>
+</div>
+
+<script>
+const SPOKES_RAW = [{"name": "Aligarh_Motherhub", "lat": 28.529094, "lng": 77.591463, "city": "GAUTAM BUDDHA NAGAR", "parent": "BAHADURGARH_WH"}, {"name": "DD_Bahadurgarh", "lat": 28.7575, "lng": 76.803917, "city": "ROHTAK", "parent": "BAHADURGARH_WH"}, {"name": "WESTDELHI_MOTHERHUB", "lat": 28.6691113, "lng": 76.997, "city": "Delhi", "parent": "BAHADURGARH_WH"}, {"name": "DD_Dadri", "lat": 28.529094, "lng": 77.591463, "city": "GAUTAM BUDDHA NAGAR", "parent": "DADRI_WH"}, {"name": "Ghaziabad_Motherhub", "lat": 28.529094, "lng": 77.591463, "city": "GAUTAM BUDDHA NAGAR", "parent": "DADRI_WH"}, {"name": "AGRA_DP", "lat": 27.199432, "lng": 78.008247, "city": "AGRA", "parent": "GHAZIABAD_WH"}, {"name": "AGRA_SPOKE", "lat": 27.230607, "lng": 77.998758, "city": "AGRA", "parent": "GHAZIABAD_WH"}, {"name": "ALIGARH_SPOKE", "lat": 27.908991, "lng": 78.050621, "city": "ALIGARH", "parent": "GHAZIABAD_WH"}, {"name": "Aligarh_DP", "lat": 27.90894, "lng": 78.05061, "city": "ALIGARH", "parent": "GHAZIABAD_WH"}, {"name": "BP Colony_Rampur_DP", "lat": 28.782314, "lng": 79.024368, "city": "RAMPUR", "parent": "GHAZIABAD_WH"}, {"name": "Birjapur_Mathura_DP", "lat": 27.438894, "lng": 77.685914, "city": "MATHURA", "parent": "GHAZIABAD_WH"}, {"name": "DALLUPURA_EAST DELHI_DP", "lat": 28.6084289, "lng": 77.3176046, "city": "Delhi", "parent": "GHAZIABAD_WH"}, {"name": "DD_KHORA_NOIDA_PC", "lat": 28.68038, "lng": 77.602724, "city": "HAPUR", "parent": "GHAZIABAD_WH"}, {"name": "Daurala_Meerut_DP", "lat": 29.130412, "lng": 77.712834, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "Dhanipur_Aligarh_DP", "lat": 27.87005, "lng": 78.10942, "city": "ALIGARH", "parent": "GHAZIABAD_WH"}, {"name": "Dhaulana_Pilkhuwa_Dp", "lat": 28.62955, "lng": 77.63909, "city": "Pilkhuwa", "parent": "GHAZIABAD_WH"}, {"name": "GANGA NAGAR_DP", "lat": 29.015318, "lng": 77.75985, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "GHAZIABAD_SPOKE", "lat": 28.66865, "lng": 77.35598, "city": "GHAZIABAD", "parent": "GHAZIABAD_WH"}, {"name": "JATTAL ROAD_PNP_DP", "lat": 29.3833452, "lng": 76.963349, "city": "PANIPAT", "parent": "GHAZIABAD_WH"}, {"name": "Jagritivihar_Meerut_DP", "lat": 28.954346, "lng": 77.74308, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "Jansarh_Muzaffarnagar_DP", "lat": 29.456669, "lng": 77.712286, "city": "MUZAFFARNAGAR", "parent": "GHAZIABAD_WH"}, {"name": "KHORA_NOIDA_PC", "lat": 28.62294649401092, "lng": 77.34678753842871, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "KHORA_NOIDA_PC2", "lat": 28.625989, "lng": 77.344925, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Kaili_Hapur_DP", "lat": 28.78679, "lng": 77.75965, "city": "HAPUR", "parent": "GHAZIABAD_WH"}, {"name": "Kamlanagar_Muzaffarnagar_DP", "lat": 29.45857, "lng": 77.71784, "city": "MUZAFFARNAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Karhera_Ghaziabad_DP", "lat": 28.69137, "lng": 77.39096, "city": "GHAZIABAD", "parent": "GHAZIABAD_WH"}, {"name": "Kavinagar_Ghaziabad_Dp", "lat": 28.668898, "lng": 77.443169, "city": "GHAZIABAD", "parent": "GHAZIABAD_WH"}, {"name": "Kayampur_Aligarh_DP", "lat": 27.88966, "lng": 78.11209, "city": "ALIGARH", "parent": "GHAZIABAD_WH"}, {"name": "Kharkhoda_Hapur_DP", "lat": 28.83401, "lng": 77.74333, "city": "HAPUR", "parent": "GHAZIABAD_WH"}, {"name": "Lajpatnagar_Moradabad_DP", "lat": 28.846832, "lng": 78.748415, "city": "MORADABAD", "parent": "GHAZIABAD_WH"}, {"name": "MATHURA ", "lat": 27.447444, "lng": 77.687083, "city": "MATHURA", "parent": "GHAZIABAD_WH"}, {"name": "MATHURA_SPOKE", "lat": 27.447444, "lng": 77.687083, "city": "MATHURA", "parent": "GHAZIABAD_WH"}, {"name": "MEERUT_EAST_SPOKE", "lat": 28.972937, "lng": 77.935608, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "MEERUT_NORTH_SPOKE", "lat": 29.120133, "lng": 77.714575, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "MEERUT_SPOKE", "lat": 28.95925, "lng": 77.737528, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "MEERUT_WEST_SPOKE", "lat": 29.028296, "lng": 77.581757, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "MODINAGAR_DP", "lat": 28.847729, "lng": 77.569557, "city": "MODINAGAR", "parent": "GHAZIABAD_WH"}, {"name": "MODINAGAR_SPOKE", "lat": 28.847729, "lng": 77.569557, "city": "MODINAGAR", "parent": "GHAZIABAD_WH"}, {"name": "MORADABAD_SPOKE", "lat": 28.833353, "lng": 78.736308, "city": "MORADABAD", "parent": "GHAZIABAD_WH"}, {"name": "MUZAFFARNAGAR_SPOKE", "lat": 29.455767, "lng": 77.716599, "city": "MUZAFFARNAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Madhavpuram_Meerut_DP", "lat": 29.048594, "lng": 77.699195, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "NOIDA_DP", "lat": 28.54961, "lng": 77.39042, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Nandgram_Ghaziabad_DP", "lat": 28.686382, "lng": 77.408904, "city": "GHAZIABAD", "parent": "GHAZIABAD_WH"}, {"name": "Nauchandi_Meerut_DP", "lat": 28.968866, "lng": 77.71866, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "PANIPAT_SPOKE", "lat": 29.3871655, "lng": 76.9462181, "city": "PANIPAT", "parent": "GHAZIABAD_WH"}, {"name": "PANIPAT_SPOKE_01", "lat": 29.3381419, "lng": 76.9748514, "city": "PANIPAT", "parent": "GHAZIABAD_WH"}, {"name": "PARTAPUR_DP", "lat": 28.916096, "lng": 77.650886, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "PILKHUWA_SPOKE", "lat": 28.710302, "lng": 77.640816, "city": "Pilkhuwa", "parent": "GHAZIABAD_WH"}, {"name": "Parikshitgarh_Meerut_DP", "lat": 28.972937, "lng": 77.935608, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "PitalNagri_Moradabad_DP", "lat": 28.835575, "lng": 78.76987, "city": "MORADABAD", "parent": "GHAZIABAD_WH"}, {"name": "Poothkhas_Meerut_DP", "lat": 29.028296, "lng": 77.581757, "city": "MEERUT", "parent": "GHAZIABAD_WH"}, {"name": "RAMPUR_SPOKE", "lat": 28.782314, "lng": 79.024368, "city": "RAMPUR", "parent": "GHAZIABAD_WH"}, {"name": "Raipur_Mathura_Dp", "lat": 27.510347, "lng": 77.711747, "city": "MATHURA", "parent": "GHAZIABAD_WH"}, {"name": "SAHARANPUR_SPOKE", "lat": 29.949549, "lng": 77.558273, "city": "SAHARANPUR", "parent": "GHAZIABAD_WH"}, {"name": "SEC57_NOIDA_DP", "lat": 28.60777, "lng": 77.35549, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "SONIPAT_SPOKE", "lat": 29.03393718064451, "lng": 77.07144270740486, "city": "SONIPAT", "parent": "GHAZIABAD_WH"}, {"name": "SONIPAT_SPOKE_01", "lat": 28.960947, "lng": 77.1101172, "city": "SONIPAT", "parent": "GHAZIABAD_WH"}, {"name": "Saberi_Noida_DP", "lat": 28.62036, "lng": 77.43592, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Sahibabad_Ghaziabad_DP", "lat": 28.67262, "lng": 77.3674, "city": "GHAZIABAD", "parent": "GHAZIABAD_WH"}, {"name": "Sec115_NOIDA_DP", "lat": 28.574, "lng": 77.40066, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Sector1_GreaterNoida_Dp", "lat": 28.55892, "lng": 77.45104, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Sector24_Noida_DP", "lat": 28.59225785705437, "lng": 77.34725045448407, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Sector67_Noida_DP", "lat": 28.609085, "lng": 77.383842, "city": "GAUTAM BUDDHA NAGAR", "parent": "GHAZIABAD_WH"}, {"name": "Sikandra_Agra_DP", "lat": 27.202305, "lng": 77.965277, "city": "AGRA", "parent": "GHAZIABAD_WH"}, {"name": "Sonipat_Smallshops", "lat": 29.03393718064451, "lng": 77.07144270740486, "city": "SONIPAT", "parent": "GHAZIABAD_WH"}, {"name": "TAJGANJ_AGRA_DP", "lat": 27.163159, "lng": 78.053254, "city": "AGRA", "parent": "GHAZIABAD_WH"}, {"name": "Talashpur_Aligarh_DP", "lat": 27.91865, "lng": 78.11966, "city": "ALIGARH", "parent": "GHAZIABAD_WH"}, {"name": "Tronicacity_Ghaziabad_Dp", "lat": 28.77512, "lng": 77.28894, "city": "GHAZIABAD", "parent": "GHAZIABAD_WH"}, {"name": "Vashundhra_Ghaziabad_DP", "lat": 28.6773192, "lng": 77.3625565, "city": "GHAZIABAD", "parent": "GHAZIABAD_WH"}, {"name": "Agra_Motherhub", "lat": 27.224036, "lng": 77.899423, "city": "AGRA", "parent": "GURGAON_WH"}, {"name": "Ankur Vihar_Sabhapur Gzbd", "lat": 28.74419, "lng": 77.26917, "city": "GHAZIABAD", "parent": "GURGAON_WH"}, {"name": "BAHADURGARH_SPOKE", "lat": 28.6749725, "lng": 76.9177828, "city": "BAHADURGARH", "parent": "GURGAON_WH"}, {"name": "BALLABHGARH_DP", "lat": 28.3224171, "lng": 77.371344, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "BALLABHGARH_SPOKE", "lat": 28.3236383, "lng": 77.3426017, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "BAWAL_DP", "lat": 28.1583009, "lng": 76.606843, "city": "REWARI", "parent": "GURGAON_WH"}, {"name": "BAWAL_SPOKE", "lat": 28.15977032005933, "lng": 76.60542505526487, "city": "REWARI", "parent": "GURGAON_WH"}, {"name": "Binola_Manesar_DP", "lat": 28.308168411254883, "lng": 76.86770629882812, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "CHHATARPUR_DELHI_DP", "lat": 28.49289, "lng": 77.19187, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Central_Gurgaon_DP", "lat": 28.4174798, "lng": 77.0150832, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "DD_Chhattarpur", "lat": 28.41793008, "lng": 77.01505254, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "DD_FBD_Spoke", "lat": 28.4174798, "lng": 77.0150833, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "DD_Gurgaon_B2B", "lat": 28.41793007, "lng": 77.01505256, "city": "Gurugram", "parent": "GURGAON_WH"}, {"name": "DD_Gurgaon_Spoke", "lat": 28.41793007, "lng": 77.01505256, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "DELHI_NORTH_MADIPUR_SPOKE", "lat": 28.67116525013355, "lng": 77.11788258544757, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "DELHI_NORTH_SPOKE", "lat": 28.681722, "lng": 77.132778, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "DELHI_NORTH_WEST_SPOKE", "lat": 28.776764, "lng": 77.099111, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "DELHI_SOUTH_SPOKE", "lat": 28.5240642, "lng": 77.1930576, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "DELHI_UTTAMNAGAR_DP", "lat": 28.715164, "lng": 77.180008, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "DELHI_WEST_SPOKE", "lat": 28.647197, "lng": 77.035105, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "DEL_SARITAVIHAR_DP", "lat": 28.5228, "lng": 77.30622, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "DHARUHERA_DP", "lat": 28.204517364501953, "lng": 76.70883178710938, "city": "REWARI", "parent": "GURGAON_WH"}, {"name": "DLF_PHASE3_GURGAON_DP", "lat": 28.4890079498291, "lng": 77.10514068603516, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "DirectDelivery_Palamvihar", "lat": 28.417930080558612, "lng": 77.0150525373705, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "East_Delhi", "lat": 28.702778, "lng": 77.307056, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "FARIDABAD_DP", "lat": 28.3624695, "lng": 77.2896602, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "FARIDABAD_SPOKE", "lat": 28.392009, "lng": 77.2681119, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "GHAZIABAD_DP", "lat": 28.6664, "lng": 77.39171, "city": "GHAZIABAD", "parent": "GURGAON_WH"}, {"name": "GHAZIABAD_SPOKE_02", "lat": 28.68033, "lng": 77.493576, "city": "GHAZIABAD", "parent": "GURGAON_WH"}, {"name": "GRATER FARIDABAD_DP", "lat": 28.4047067, "lng": 77.3469124, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "GREATER FARIDABAD_DP", "lat": 28.4047067, "lng": 77.3469124, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "GURGAON_SPOKE", "lat": 28.417930080558612, "lng": 77.0150525373705, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Hauzkhas_South_Delhi_DP", "lat": 28.587519, "lng": 77.170647, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Incomplete Address", "lat": 28.391345370781778, "lng": 77.10204811487198, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "JHAJJAR_SPOKE", "lat": 28.6041984, "lng": 76.6627878, "city": "JHAJJAR", "parent": "GURGAON_WH"}, {"name": "Jasola_South_DP", "lat": 28.54951, "lng": 77.29096, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "KALANAUR_JHAJJAR_DP", "lat": 28.8316345, "lng": 76.3854456, "city": "JHAJJAR", "parent": "GURGAON_WH"}, {"name": "KANINA_DP", "lat": 28.33811212337003, "lng": 76.3136515271039, "city": "REWARI", "parent": "GURGAON_WH"}, {"name": "Kadipur_Gurgaon_DP", "lat": 28.44829, "lng": 76.996518, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Karawalnagar_EastDelhi_Dp", "lat": 28.73013, "lng": 77.28192, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Kasan DP_Manesar", "lat": 28.35759, "lng": 76.90865, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Khichripur DP East Delhi", "lat": 28.62276840209961, "lng": 77.31309509277344, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Kotlamubarakpur_Southdelhi_DP", "lat": 28.575407, "lng": 77.227842, "city": "SOUTH WEST DELHI", "parent": "GURGAON_WH"}, {"name": "Krishna Nagar_East_Delhi_Dp", "lat": 28.65426, "lng": 77.28197, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "MANESAR_DP", "lat": 28.43381, "lng": 76.93407, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "MANESAR_SPOKE", "lat": 28.394972, "lng": 76.907528, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "MOKALVAS_GURGAON_DP", "lat": 28.331475, "lng": 76.885255, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Madangir_Delhi_South_DP", "lat": 28.52712, "lng": 77.23236, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Mandoli_East Delhi_DP", "lat": 28.702778, "lng": 77.307056, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "MarutiKunj_DP", "lat": 28.3608163, "lng": 77.0740704, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Medawas_Gurgaon_DP", "lat": 28.39375, "lng": 77.07735, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Motherhub_Old_GGN", "lat": 28.484371, "lng": 77.024188, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Motibagh_South_Delhi_DP", "lat": 28.587519, "lng": 77.170647, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "NIT FARIDABAD_DP", "lat": 28.344495, "lng": 77.2909905, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "OLD_GURGAON_SPOKE", "lat": 28.497941, "lng": 77.030012, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "OSA", "lat": 28.39253270066704, "lng": 77.0763332562036, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Okhla_DP", "lat": 28.5346801, "lng": 77.2812993, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "PALAMVIHAR_GURGAON_DP", "lat": 28.497941, "lng": 77.030012, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "PALLA_FBD_DP", "lat": 28.474964, "lng": 77.327795, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "REWARI_CITY_DP", "lat": 28.223902, "lng": 76.609737, "city": "REWARI", "parent": "GURGAON_WH"}, {"name": "REWARI_SPOKE", "lat": 28.220884323120117, "lng": 76.61099243164062, "city": "REWARI", "parent": "GURGAON_WH"}, {"name": "ROHTAK_SPOKE", "lat": 28.909425735473633, "lng": 76.64390563964844, "city": "ROHTAK", "parent": "GURGAON_WH"}, {"name": "ROHTAK_SPOKE_02", "lat": 28.9011679, "lng": 76.550365, "city": "ROHTAK", "parent": "GURGAON_WH"}, {"name": "Rajapuri_Delhi_DP", "lat": 28.607246, "lng": 77.058727, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Rajnagar Extension_Ghaziabad_DP", "lat": 28.70675, "lng": 77.43753, "city": "GHAZIABAD", "parent": "GURGAON_WH"}, {"name": "Ramada_Gurgaon_DP", "lat": 28.44827, "lng": 77.07295, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Rewari_Smallshops", "lat": 28.220884323120117, "lng": 76.61099243164062, "city": "REWARI", "parent": "GURGAON_WH"}, {"name": "Rohini_DelhiNorth_DP", "lat": 28.714867, "lng": 77.105784, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "SANGAMVIHAR_DEL_DP", "lat": 28.50721, "lng": 77.243, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "SECTOR_63_BALLABHGARH_DP", "lat": 28.3175221, "lng": 77.3290291, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "SOHNA_DP", "lat": 28.25915, "lng": 77.06814, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Sabhapur_Ghaziabad_DP", "lat": 28.74965, "lng": 77.2646, "city": "GHAZIABAD", "parent": "GURGAON_WH"}, {"name": "Shahdara_East_Delhi_DP", "lat": 28.676853, "lng": 77.294344, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Shastri Nagar_Delhi_North_Spoke", "lat": 28.673433, "lng": 77.182556, "city": "Delhi", "parent": "GURGAON_WH"}, {"name": "Sikanderpur_DP", "lat": 28.4890079498291, "lng": 77.10514068603516, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Sikri_Motherhub", "lat": 28.488923, "lng": 77.301039, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "South_Delhi_Motherhub", "lat": 28.48126, "lng": 77.30402, "city": "FARIDABAD", "parent": "GURGAON_WH"}, {"name": "Ullahvas_DP_Wazirabad", "lat": 28.402937, "lng": 77.096558, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Vasantkunj_southdelhi_DP", "lat": 28.4921513, "lng": 77.1917745, "city": "SOUTH WEST DELHI", "parent": "GURGAON_WH"}, {"name": "Vijay Park Old GGN_DP", "lat": 28.4635, "lng": 77.021027, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Vinoba Puri_DP", "lat": 28.5642862, "lng": 77.2533015, "city": "SOUTH WEST DELHI", "parent": "GURGAON_WH"}, {"name": "WAZIRABAD_GURGAON_DP", "lat": 28.434256, "lng": 77.078789, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "WAZIRABAD_SPOKE", "lat": 28.433111, "lng": 77.079611, "city": "GURGAON", "parent": "GURGAON_WH"}, {"name": "Yamuna_Vihar_East Delhi_DP", "lat": 28.699294, "lng": 77.278309, "city": "Delhi", "parent": "GURGAON_WH"}];
+
+const WAREHOUSES = {
+  GGN:{name:'Gurgaon',lat:28.482,lng:76.807},
+  SNP:{name:'Sonipat',lat:28.889,lng:77.104},
+  BDH:{name:'Bahadurgarh',lat:28.758,lng:76.804}
+};
+const WH_COLORS = {GGN:'#ef4444',SNP:'#f59e0b',BDH:'#8b5cf6'};
+
+const NEW_LOCATIONS = [
+  {name:'Hapur (UP)',lat:28.73,lng:77.78,rentZone:'up'},
+  {name:'Palwal (Haryana)',lat:28.15,lng:77.33,rentZone:'haryana'},
+  {name:'Dharuhera (Haryana)',lat:28.21,lng:76.80,rentZone:'haryana'},
+  {name:'Khurja (UP)',lat:28.25,lng:77.85,rentZone:'up'},
+  {name:'Rewari (Haryana)',lat:28.19,lng:76.62,rentZone:'haryana'},
+  {name:'Meerut (UP)',lat:28.98,lng:77.71,rentZone:'up'},
+  {name:'Bulandshahr (UP)',lat:28.41,lng:77.85,rentZone:'up'},
+  {name:'Panipat (Haryana)',lat:29.39,lng:76.97,rentZone:'haryana'},
+  {name:'Karnal (Haryana)',lat:29.69,lng:76.99,rentZone:'haryana'},
+  {name:'Gr. Noida (UP-NCR)',lat:28.47,lng:77.50,rentZone:'up_ncr'},
+];
+
+const map = L.map('map',{zoomControl:true}).setView([28.55,77.2],9);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'OSM',maxZoom:18}).addTo(map);
+setTimeout(()=>map.invalidateSize(),200);
+
+let layers={spokes:L.layerGroup().addTo(map),ds:L.layerGroup().addTo(map),wh:L.layerGroup().addTo(map),lines:L.layerGroup().addTo(map),labels:L.layerGroup().addTo(map)};
+
+// Assign estimated GMV based on parent WH
+const SPOKES = SPOKES_RAW.map(s=>{
+  let gmvDay = s.parent==='GURGAON_WH'?15000:s.parent==='GHAZIABAD_WH'?12000:s.parent==='BAHADURGARH_WH'?10000:s.parent==='DADRI_WH'?11000:10000;
+  return {...s, gmvDay, gmvMonth:gmvDay*30};
+});
+
+let currentTab=0;
+function switchTab(i){currentTab=i;document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('active',j===i));run();}
+
+function haversine(a,b){
+  const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+function vehicleCost(wKg){
+  if(wKg<=1000)return+document.getElementById('costAce').value;
+  if(wKg<=2000)return+document.getElementById('costBolero').value;
+  if(wKg<=5000)return+document.getElementById('costEicher').value;
+  return+document.getElementById('cost14ft').value;
+}
+
+function kMeans(pts,k,maxIter=80){
+  let cen=[pts[Math.floor(Math.random()*pts.length)]];
+  for(let c=1;c<k;c++){
+    let d=pts.map(p=>Math.min(...cen.map(c2=>haversine(p,c2)**2)));
+    let t=d.reduce((a,b)=>a+b,0),r=Math.random()*t,s=0;
+    for(let i=0;i<pts.length;i++){s+=d[i];if(s>=r){cen.push(pts[i]);break;}}
+  }
+  let asgn=new Array(pts.length).fill(0);
+  for(let it=0;it<maxIter;it++){
+    let ch=false;
+    for(let i=0;i<pts.length;i++){
+      let b=0,bd=1e9;
+      for(let c=0;c<k;c++){let dd=haversine(pts[i],cen[c]);if(dd<bd){bd=dd;b=c;}}
+      if(asgn[i]!==b){asgn[i]=b;ch=true;}
+    }
+    if(!ch)break;
+    for(let c=0;c<k;c++){
+      let m=pts.filter((_,i)=>asgn[i]===c);
+      if(m.length)cen[c]={lat:m.reduce((a,x)=>a+x.lat,0)/m.length,lng:m.reduce((a,x)=>a+x.lng,0)/m.length};
+    }
+  }
+  return{centroids:cen,assign:asgn};
+}
+
+function clearMap(){Object.values(layers).forEach(l=>l.clearLayers());}
+
+function drawSpokes(){
+  SPOKES.forEach(s=>{
+    L.circleMarker([s.lat,s.lng],{radius:3,color:'#4b5563',fillColor:'#6b7280',fillOpacity:0.5,weight:1})
+      .bindPopup(`<b>${s.name}</b><br>${s.city}<br>Parent: ${s.parent}`)
+      .addTo(layers.spokes);
+  });
+}
+
+function drawWH(lat,lng,name,color,size){
+  L.circleMarker([lat,lng],{radius:size||12,color,fillColor:color,fillOpacity:0.9,weight:3})
+    .bindPopup(`<b>${name}</b>`)
+    .addTo(layers.wh);
+  // Label
+  L.marker([lat,lng],{icon:L.divIcon({className:'',html:`<div style="color:${color};font-size:11px;font-weight:700;text-shadow:0 0 4px #000;white-space:nowrap;transform:translate(14px,-8px)">${name}</div>`,iconSize:[0,0]})}).addTo(layers.labels);
+}
+
+const COLORS=['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#06b6d4','#84cc16','#f97316','#6366f1','#14b8a6','#e879f9','#fb923c','#a3e635','#38bdf8','#c084fc'];
+
+function buildDS(){
+  let spokesPerDS=+document.getElementById('spokesPerDS').value;
+  let dsCount=+document.getElementById('dsCount').value;
+  if(dsCount<=0)dsCount=Math.round(SPOKES.length/spokesPerDS);
+  let totalGMV=+document.getElementById('totalGMV').value*1e7;
+  let{centroids,assign}=kMeans(SPOKES,dsCount);
+  let dsList=centroids.map((c,i)=>{
+    let members=SPOKES.filter((_,j)=>assign[j]===i);
+    let gmv=members.reduce((a,s)=>a+s.gmvMonth,0);
+    return{id:i,lat:c.lat,lng:c.lng,spokes:members,gmv,n:members.length};
+  });
+  let raw=dsList.reduce((a,d)=>a+d.gmv,0);
+  if(raw>0)dsList.forEach(d=>d.gmv=d.gmv/raw*totalGMV);
+  return dsList;
+}
+
+function drawDS(dsList, showLines){
+  dsList.forEach((ds,i)=>{
+    let col=COLORS[i%COLORS.length];
+    L.circleMarker([ds.lat,ds.lng],{radius:6,color:col,fillColor:col,fillOpacity:0.7,weight:1})
+      .bindPopup(`<b>DS ${i+1}</b><br>${ds.n} spokes<br>GMV: ₹${(ds.gmv/1e5).toFixed(1)}L/mo`)
+      .addTo(layers.ds);
+    if(showLines) ds.spokes.forEach(s=>L.polyline([[ds.lat,ds.lng],[s.lat,s.lng]],{color:col,weight:0.5,opacity:0.2}).addTo(layers.lines));
+  });
+}
+
+// Store results globally for click selection
+let _lastResults=[], _lastDsList=[];
+function showWHOnMap(idx){
+  layers.wh.clearLayers();layers.lines.clearLayers();
+  let r=_lastResults[idx];
+  if(!r) return;
+  drawWH(r.lat,r.lng,r.label,'#10b981',14);
+  _lastDsList.forEach(ds=>L.polyline([[r.lat,r.lng],[ds.lat,ds.lng]],{color:'#10b981',weight:1,opacity:0.3,dashArray:'4'}).addTo(layers.lines));
+  map.setView([r.lat,r.lng],10);
+  // Highlight selected row
+  document.querySelectorAll('#results tr').forEach((tr,i)=>{if(i>0)tr.style.background=i===idx+1?'#1a2e1a':''});
+  // Show detail card
+  let detail=document.getElementById('detail-card');
+  if(detail) detail.innerHTML=`<div class="section"><div class="section-title">${r.label} — ${r.dsCount} DS</div>
+    <div class="metric"><span class="label">Rent</span><span class="val">${fmt(r.rent)}</span></div>
+    <div class="metric"><span class="label">STN Transport (${r.dsCount} DS × ${document.getElementById('stnTrips').value} trips/day × 30d)</span><span class="val warn">${fmt(r.transport)}</span></div>
+    <div class="metric"><span class="label">Avg distance to DS</span><span class="val">${r.avgDist.toFixed(0)} km</span></div>
+    <div class="metric"><span class="label">Max distance to DS</span><span class="val">${r.maxDist.toFixed(0)} km</span></div>
+    <div class="metric"><span class="label"><b>TOTAL (Rent + Transport)</b></span><span class="val blue"><b>${fmt(r.total)}/mo</b></span></div></div>`;
+}
+
+function whCost(wh,dsList,label,isNew,isSingleWH){
+  let trips=+document.getElementById('stnTrips').value;
+  let dsWt=+document.getElementById('dsWeight').value;
+  let perKm=+document.getElementById('perKm').value;
+  let roadFactor=+document.getElementById('roadFactor').value;
+  let transport=0,maxD=0,avgD=0;
+  dsList.forEach(ds=>{
+    let d=haversine(wh,ds)*roadFactor;
+    avgD+=d;maxD=Math.max(maxD,d);
+    transport+=(vehicleCost(dsWt)+Math.max(0,d-30)*perKm)*trips*30;
+  });
+  avgD/=Math.max(1,dsList.length);
+
+  let rentSqft=+document.getElementById('rentPerSqft').value;
+  let whArea=+document.getElementById('whArea').value;
+  let areaMult=+document.getElementById('areaMultiplier').value;
+  let rent;
+  if(isNew){
+    // 1-WH gets larger area (multiplier), 2-WH gets per-WH area
+    let area=isSingleWH?whArea*areaMult:whArea;
+    rent=rentSqft*area;
+  } else {
+    let k=label==='Gurgaon'?'ggn':label==='Sonipat'?'snp':'bdh';
+    rent=+document.getElementById(k+'Rent').value*1e5;
+  }
+  let area=isNew?(isSingleWH?whArea*areaMult:whArea):0;
+  return{label,lat:wh.lat,lng:wh.lng,rent,transport,total:rent+transport,avgDist:avgD,maxDist:maxD,dsCount:dsList.length,area};
+}
+
+function fmt(v){return'₹'+(v/1e5).toFixed(1)+'L'}
+function fmtCr(v){return'₹'+(v/1e7).toFixed(1)+'Cr'}
+
+function run(){
+  clearMap();drawSpokes();
+  let dsList=buildDS();
+
+  if(currentTab===0) scenarioDS(dsList);
+  else if(currentTab===1) scenario1WH(dsList);
+  else if(currentTab===2) scenario2WHExisting(dsList);
+  else if(currentTab===3) scenario2WHNew(dsList);
+  else scenarioCompare(dsList);
+}
+
+function scenarioDS(dsList){
+  drawDS(dsList, true);
+  Object.entries(WAREHOUSES).forEach(([k,w])=>drawWH(w.lat,w.lng,w.name,'#ef4444',6));
+
+  let avgGMV=dsList.reduce((a,d)=>a+d.gmv,0)/dsList.length;
+  let gmvs=dsList.map(d=>d.gmv).sort((a,b)=>a-b);
+  dsList.sort((a,b)=>b.gmv-a.gmv);
+
+  // Store for click
+  _lastDsList=dsList;
+  _lastResults=dsList.map(ds=>({lat:ds.lat,lng:ds.lng,label:`DS (${ds.spokes[0]?.city||'?'})`,rent:0,mp:0,opex:0,transport:0,total:ds.gmv,avgDist:0,maxDist:0,dsCount:ds.n}));
+
+  let html=`<h3 style="color:#3b82f6">Dark Store Network</h3>
+  <div class="recommendation">
+    <h3>${dsList.length} Dark Stores → ${SPOKES.length} spokes</h3>
+    <p>Avg GMV: <b class="${avgGMV/1e5>=3&&avgGMV/1e5<=4?'good':avgGMV/1e5>4?'warn':'bad'}">${fmt(avgGMV)}/mo</b> | Range: ${fmt(gmvs[0])} – ${fmt(gmvs[gmvs.length-1])} | Avg spokes/DS: ${(SPOKES.length/dsList.length).toFixed(1)}</p>
+  </div>
+  <p style="font-size:11px;color:#6b7280;margin:4px 0">Click a row to zoom on map</p>
+  <table><tr><th>#</th><th>City</th><th>Spokes</th><th>GMV ₹L</th></tr>`;
+  dsList.forEach((ds,i)=>{
+    html+=`<tr onclick="map.setView([${ds.lat},${ds.lng}],12)" style="cursor:pointer"><td>${i+1}</td><td>${ds.spokes[0]?.city||''}</td><td>${ds.n}</td><td class="${ds.gmv/1e5>=3&&ds.gmv/1e5<=4?'good':ds.gmv/1e5>4?'warn':'blue'}">${(ds.gmv/1e5).toFixed(1)}</td></tr>`;
+  });
+  html+='</table>';
+  document.getElementById('results').innerHTML=html;
+}
+
+function scenario1WH(dsList){
+  drawDS(dsList, false);
+
+  // 1-WH = always a NEW WH, all locations treated equally (no existing bias)
+  let allLocations=[
+    ...NEW_LOCATIONS.map(l=>({...l,isNew:true})),
+    // Include existing WH locations too but as "new" (same rent/cost assumptions)
+    {name:'Gurgaon area',lat:28.482,lng:76.807,rentZone:'haryana',isNew:true},
+    {name:'Sonipat area',lat:28.889,lng:77.104,rentZone:'haryana',isNew:true},
+    {name:'Bahadurgarh area',lat:28.758,lng:76.804,rentZone:'haryana',isNew:true},
+  ];
+
+  let results=allLocations.map(c=>whCost(c,dsList,c.name,true,true)).sort((a,b)=>a.total-b.total);
+  _lastResults=results; _lastDsList=dsList;
+  showWHOnMap(0);
+
+  let html=`<h3 style="color:#10b981">1 Warehouse (New) — Click a row to view</h3>
+  <div class="info-box">All as new WH. Area: ${Math.round(+document.getElementById('whArea').value*+document.getElementById('areaMultiplier').value/1000)}K sqft (${document.getElementById('whArea').value} × ${document.getElementById('areaMultiplier').value}). Rent: ₹${document.getElementById('rentPerSqft').value}/sqft = ${fmt(+document.getElementById('rentPerSqft').value*+document.getElementById('whArea').value*+document.getElementById('areaMultiplier').value)}/mo</div>
+  <div id="detail-card"></div>
+  <table><tr><th>#</th><th>Location</th><th>Rent ₹L</th><th>Transport ₹L</th><th>Total ₹L</th><th>Avg km</th><th>Max km</th></tr>`;
+  results.forEach((r,i)=>{
+    html+=`<tr onclick="showWHOnMap(${i})" style="cursor:pointer" ${i===0?'class="winner"':''}><td><span class="rank rank-${Math.min(i+1,3)}">${i+1}</span></td><td><b>${r.label}</b></td><td>${fmt(r.rent)}</td><td>${fmt(r.transport)}</td><td><b>${fmt(r.total)}</b></td><td>${r.avgDist.toFixed(0)}</td><td>${r.maxDist.toFixed(0)}</td></tr>`;
+  });
+  html+='</table>';
+  document.getElementById('results').innerHTML=html;
+  showWHOnMap(0);
+}
+
+let _2whResults=[];
+function show2WHOnMap(idx){
+  layers.wh.clearLayers();layers.lines.clearLayers();
+  let r=_2whResults[idx];
+  if(!r)return;
+  let cols=['#10b981','#3b82f6'];
+  r.costs.forEach((c,i)=>{
+    drawWH(c.lat,c.lng,c.label,cols[i],13);
+    let dss=i===0?r.dsA:r.dsB;
+    dss.forEach(ds=>L.polyline([[c.lat,c.lng],[ds.lat,ds.lng]],{color:cols[i],weight:1,opacity:0.25}).addTo(layers.lines));
+  });
+  map.setView([28.55,77.2],9);
+  document.querySelectorAll('#results tr').forEach((tr,i)=>{if(i>0)tr.style.background=i===idx+1?'#1a2e1a':''});
+  let detail=document.getElementById('detail-card');
+  if(detail){
+    let h='';
+    r.costs.forEach(c=>{
+      h+=`<div class="section"><div class="section-title">${c.label} — ${c.dsCount} DS, avg ${c.avgDist.toFixed(0)}km</div>
+      <div class="metric"><span class="label">Rent</span><span class="val">${fmt(c.rent)}</span></div>
+      <div class="metric"><span class="label">STN Transport</span><span class="val warn">${fmt(c.transport)}</span></div>
+      <div class="metric"><span class="label"><b>Subtotal</b></span><span class="val blue"><b>${fmt(c.total)}</b></span></div></div>`;
+    });
+    h+=`<div class="metric" style="font-size:14px;padding:8px 0"><span><b>Network Total</b></span><span class="val good" style="font-size:16px"><b>${fmt(r.total)}/mo</b></span></div>`;
+    detail.innerHTML=h;
+  }
+}
+
+function scenario2WHExisting(dsList){
+  let combos=[['GGN','SNP'],['GGN','BDH'],['SNP','BDH']];
+  _2whResults=[];
+
+  combos.forEach(([a,b])=>{
+    let dsA=[],dsB=[];
+    dsList.forEach(ds=>{
+      if(haversine(WAREHOUSES[a],ds)<=haversine(WAREHOUSES[b],ds))dsA.push(ds);else dsB.push(ds);
+    });
+    let cA=whCost(WAREHOUSES[a],dsA,WAREHOUSES[a].name,false,false);
+    let cB=whCost(WAREHOUSES[b],dsB,WAREHOUSES[b].name,false,false);
+    _2whResults.push({combo:`${WAREHOUSES[a].name} + ${WAREHOUSES[b].name}`,costs:[cA,cB],total:cA.total+cB.total,keys:[a,b],dsA,dsB});
+  });
+  _2whResults.sort((a,b)=>a.total-b.total);
+
+  drawDS(dsList, false);
+
+  let html=`<h3 style="color:#3b82f6">Two Warehouses (Existing) — Click a row</h3>
+  <div id="detail-card"></div>
+  <table><tr><th>#</th><th>Combination</th><th>WH 1</th><th>WH 2</th><th>Total</th></tr>`;
+  _2whResults.forEach((r,i)=>{
+    html+=`<tr onclick="show2WHOnMap(${i})" style="cursor:pointer" ${i===0?'class="winner"':''}><td><span class="rank rank-${i+1}">${i+1}</span></td><td><b>${r.combo}</b></td><td>${fmt(r.costs[0].total)} (${r.costs[0].dsCount} DS)</td><td>${fmt(r.costs[1].total)} (${r.costs[1].dsCount} DS)</td><td><b>${fmt(r.total)}</b></td></tr>`;
+  });
+  html+='</table>';
+  document.getElementById('results').innerHTML=html;
+  show2WHOnMap(0);
+}
+
+function scenario2WHNew(dsList){
+  drawDS(dsList, false);
+  let candidates=[
+    ...Object.entries(WAREHOUSES).map(([k,w])=>({...w,isNew:false})),
+    ...NEW_LOCATIONS.map(l=>({...l,isNew:true}))
+  ];
+  _2whResults=[];
+  for(let i=0;i<candidates.length;i++){
+    for(let j=i+1;j<candidates.length;j++){
+      let dsA=[],dsB=[];
+      dsList.forEach(ds=>{
+        if(haversine(candidates[i],ds)<=haversine(candidates[j],ds))dsA.push(ds);else dsB.push(ds);
+      });
+      if(dsA.length===0||dsB.length===0)continue;
+      let cA=whCost(candidates[i],dsA,candidates[i].name,candidates[i].isNew!==false,false);
+      let cB=whCost(candidates[j],dsB,candidates[j].name,candidates[j].isNew!==false,false);
+      _2whResults.push({combo:`${candidates[i].name} + ${candidates[j].name}`,costs:[cA,cB],total:cA.total+cB.total,dsA,dsB});
+    }
+  }
+  _2whResults.sort((a,b)=>a.total-b.total);
+
+  let html=`<h3 style="color:#8b5cf6">Two Warehouses (Any Location) — Click a row</h3>
+  <div id="detail-card"></div>
+  <table><tr><th>#</th><th>Combination</th><th>WH 1</th><th>WH 2</th><th>Total</th></tr>`;
+  _2whResults.slice(0,15).forEach((r,i)=>{
+    html+=`<tr onclick="show2WHOnMap(${i})" style="cursor:pointer" ${i===0?'class="winner"':''}><td><span class="rank rank-${Math.min(i+1,3)}">${i+1}</span></td><td><b>${r.combo}</b></td><td>${fmt(r.costs[0].total)} (${r.costs[0].dsCount} DS)</td><td>${fmt(r.costs[1].total)} (${r.costs[1].dsCount} DS)</td><td><b>${fmt(r.total)}</b></td></tr>`;
+  });
+  html+='</table>';
+  document.getElementById('results').innerHTML=html;
+  show2WHOnMap(0);
+}
+
+function scenarioCompare(dsList){
+  drawDS(dsList, false);
+
+  // --- 1-WH: best existing + best new ---
+  let allCandidates=[
+    ...Object.entries(WAREHOUSES).map(([k,w])=>({...w,isNew:false})),
+    ...NEW_LOCATIONS.map(l=>({...l,isNew:true}))
+  ];
+  let all1WH=allCandidates.map(c=>whCost(c,dsList,c.name,c.isNew,true)).sort((a,b)=>a.total-b.total);
+  let best1=all1WH[0];
+
+  // --- 2-WH existing ---
+  let combosEx=[['GGN','SNP'],['GGN','BDH'],['SNP','BDH']];
+  let all2Ex=[];
+  combosEx.forEach(([a,b])=>{
+    let dsA=[],dsB=[];
+    dsList.forEach(ds=>{if(haversine(WAREHOUSES[a],ds)<=haversine(WAREHOUSES[b],ds))dsA.push(ds);else dsB.push(ds);});
+    let cA=whCost(WAREHOUSES[a],dsA,WAREHOUSES[a].name,false,false);
+    let cB=whCost(WAREHOUSES[b],dsB,WAREHOUSES[b].name,false,false);
+    all2Ex.push({combo:`${WAREHOUSES[a].name} + ${WAREHOUSES[b].name}`,costs:[cA,cB],total:cA.total+cB.total,dsA,dsB});
+  });
+  all2Ex.sort((a,b)=>a.total-b.total);
+  let best2Ex=all2Ex[0];
+
+  // --- 2-WH any ---
+  let all2New=[];
+  for(let i=0;i<allCandidates.length;i++){
+    for(let j=i+1;j<allCandidates.length;j++){
+      let dsA=[],dsB=[];
+      dsList.forEach(ds=>{if(haversine(allCandidates[i],ds)<=haversine(allCandidates[j],ds))dsA.push(ds);else dsB.push(ds);});
+      if(!dsA.length||!dsB.length)continue;
+      let cA=whCost(allCandidates[i],dsA,allCandidates[i].name,allCandidates[i].isNew!==false,false);
+      let cB=whCost(allCandidates[j],dsB,allCandidates[j].name,allCandidates[j].isNew!==false,false);
+      all2New.push({combo:`${allCandidates[i].name} + ${allCandidates[j].name}`,costs:[cA,cB],total:cA.total+cB.total,dsA,dsB});
+    }
+  }
+  all2New.sort((a,b)=>a.total-b.total);
+  let best2New=all2New[0];
+
+  // Find overall winner
+  // 1-WH: all locations as new
+  let allLocs1=[
+    ...NEW_LOCATIONS.map(l=>({...l,isNew:true})),
+    {name:'Gurgaon area',lat:28.482,lng:76.807,rentZone:'haryana',isNew:true},
+    {name:'Sonipat area',lat:28.889,lng:77.104,rentZone:'haryana',isNew:true},
+    {name:'Bahadurgarh area',lat:28.758,lng:76.804,rentZone:'haryana',isNew:true},
+  ];
+  let all1WH_new=allLocs1.map(c=>whCost(c,dsList,c.name,true,true)).sort((a,b)=>a.total-b.total);
+  best1=all1WH_new[0];
+
+  let scenarios=[
+    {name:'1 WH: '+best1.label, total:best1.total, type:'1-WH', transport:best1.transport, rent:best1.rent,
+      detail:`${best1.label} — avg ${best1.avgDist.toFixed(0)}km, max ${best1.maxDist.toFixed(0)}km`},
+    {name:'2 WH (Existing): '+best2Ex.combo, total:best2Ex.total, type:'2-WH Existing',
+      transport:best2Ex.costs.reduce((a,c)=>a+c.transport,0), rent:best2Ex.costs.reduce((a,c)=>a+c.rent,0),
+      detail:best2Ex.costs.map(c=>`${c.label} (${c.dsCount} DS, avg ${c.avgDist.toFixed(0)}km)`).join(' + ')},
+    {name:'2 WH (New): '+best2New.combo, total:best2New.total, type:'2-WH New',
+      transport:best2New.costs.reduce((a,c)=>a+c.transport,0), rent:best2New.costs.reduce((a,c)=>a+c.rent,0),
+      detail:best2New.costs.map(c=>`${c.label} (${c.dsCount} DS, avg ${c.avgDist.toFixed(0)}km)`).join(' + ')}
+  ];
+  scenarios.sort((a,b)=>a.total-b.total);
+  let winner=scenarios[0];
+
+  // Draw winner on map
+  if(winner.type==='1-WH'){
+    drawWH(best1.lat,best1.lng,best1.label,'#10b981',14);
+    dsList.forEach(ds=>L.polyline([[best1.lat,best1.lng],[ds.lat,ds.lng]],{color:'#10b981',weight:1,opacity:0.25}).addTo(layers.lines));
+  } else {
+    let best2=winner.type==='2-WH Existing'?best2Ex:best2New;
+    ['#10b981','#3b82f6'].forEach((col,i)=>{
+      drawWH(best2.costs[i].lat,best2.costs[i].lng,best2.costs[i].label,col,13);
+      (i===0?best2.dsA:best2.dsB).forEach(ds=>L.polyline([[best2.costs[i].lat,best2.costs[i].lng],[ds.lat,ds.lng]],{color:col,weight:1,opacity:0.2}).addTo(layers.lines));
+    });
+  }
+
+  let gmv=+document.getElementById('totalGMV').value*1e7;
+  let html=`<h3 style="color:#f59e0b">1-WH vs 2-WH Comparison</h3>
+  <div class="recommendation">
+    <h3>Winner: ${winner.name}</h3>
+    <p>Total: <b class="good">${fmt(winner.total)}/mo</b> (${(winner.total/gmv*100).toFixed(2)}% of GMV)</p>
+    <p>Saves <b class="good">${fmt(scenarios[scenarios.length-1].total-winner.total)}/mo</b> vs worst option</p>
+  </div>
+  <table><tr><th>#</th><th>Scenario</th><th>STN Transport</th><th>Rent</th><th>Total</th><th>% GMV</th></tr>`;
+  scenarios.forEach((s,i)=>{
+    html+=`<tr ${i===0?'class="winner"':''}><td><span class="rank rank-${i+1}">${i+1}</span></td><td><b>${s.name}</b></td><td>${fmt(s.transport)}</td><td>${fmt(s.rent)}</td><td><b>${fmt(s.total)}</b></td><td>${(s.total/gmv*100).toFixed(2)}%</td></tr>`;
+  });
+  html+='</table>';
+
+  // Key insight
+  let diff1v2=scenarios.find(s=>s.type==='1-WH').total-scenarios.find(s=>s.type.startsWith('2-WH')).total;
+  if(diff1v2>0){
+    html+=`<div class="info-box" style="border-color:#10b981"><b>2-WH is cheaper by ${fmt(Math.abs(diff1v2))}/mo.</b> The MP cost is same (same total workers), but transport is lower because each WH is closer to its DS cluster. The extra rent of a second WH is offset by transport savings.</div>`;
+  } else {
+    html+=`<div class="info-box" style="border-color:#3b82f6"><b>1-WH is cheaper by ${fmt(Math.abs(diff1v2))}/mo.</b> The second WH's rent isn't justified — transport savings don't cover it. Consider 1 WH at the optimal location.</div>`;
+  }
+
+  // Cost breakdown bars
+  html+=`<h3 style="margin-top:12px">Cost Breakdown (Rent + Transport)</h3>`;
+  let maxTotal=Math.max(...scenarios.map(s=>s.total));
+  scenarios.forEach(s=>{
+    let ptr=s.transport/s.total*100, pre=s.rent/s.total*100;
+    html+=`<div style="margin:8px 0"><div style="font-size:11px;color:#9ca3af;margin-bottom:2px">${s.name} — ${fmt(s.total)}</div>
+    <div style="display:flex;height:20px;border-radius:4px;overflow:hidden;width:${s.total/maxTotal*100}%">
+      <div style="width:${ptr}%;background:#f59e0b" title="Transport ${fmt(s.transport)}"></div>
+      <div style="width:${pre}%;background:#8b5cf6" title="Rent ${fmt(s.rent)}"></div>
+    </div></div>`;
+  });
+  html+=`<div class="legend" style="margin-top:8px"><div class="legend-item"><span class="dot" style="background:#f59e0b"></span>STN Transport</div><div class="legend-item"><span class="dot" style="background:#8b5cf6"></span>Rent</div></div>`;
+
+  // Final Recommendations
+  html+=`<h3 style="margin-top:16px;color:#f59e0b;border-top:1px solid #2a2d3a;padding-top:12px">Final Recommendations</h3>`;
+
+  let s1=scenarios.find(s=>s.type==='1-WH');
+  let s2ex=scenarios.find(s=>s.type==='2-WH Existing');
+  let s2new=scenarios.find(s=>s.type==='2-WH New');
+
+  html+=`<div class="section">
+    <div class="section-title">BEST 1-WH OPTION</div>
+    <div class="metric"><span class="label">${s1.name}</span><span class="val blue"><b>${fmt(s1.total)}/mo</b></span></div>
+    <div style="font-size:11px;color:#6b7280">${s1.detail}</div>
+    <div style="font-size:11px;color:#9ca3af;margin-top:4px">Transport: ${fmt(s1.transport)} | Rent: ${fmt(s1.rent)}</div>
+  </div>`;
+
+  html+=`<div class="section">
+    <div class="section-title">BEST 2-WH (EXISTING) OPTION</div>
+    <div class="metric"><span class="label">${s2ex.name}</span><span class="val blue"><b>${fmt(s2ex.total)}/mo</b></span></div>
+    <div style="font-size:11px;color:#6b7280">${s2ex.detail}</div>
+    <div style="font-size:11px;color:#9ca3af;margin-top:4px">Transport: ${fmt(s2ex.transport)} | Rent: ${fmt(s2ex.rent)}</div>
+  </div>`;
+
+  html+=`<div class="section">
+    <div class="section-title">BEST 2-WH (ANY LOCATION) OPTION</div>
+    <div class="metric"><span class="label">${s2new.name}</span><span class="val blue"><b>${fmt(s2new.total)}/mo</b></span></div>
+    <div style="font-size:11px;color:#6b7280">${s2new.detail}</div>
+    <div style="font-size:11px;color:#9ca3af;margin-top:4px">Transport: ${fmt(s2new.transport)} | Rent: ${fmt(s2new.rent)}</div>
+  </div>`;
+
+  html+=`<div class="recommendation">
+    <h3>OVERALL WINNER: ${winner.name}</h3>
+    <p>Total: <b class="good" style="font-size:16px">${fmt(winner.total)}/mo</b> (${(winner.total/gmv*100).toFixed(2)}% of GMV)</p>
+    <p>${winner.detail}</p>
+    <p style="margin-top:6px">Saves <b class="good">${fmt(scenarios[scenarios.length-1].total-winner.total)}/mo</b> (${fmt((scenarios[scenarios.length-1].total-winner.total)*12)}/yr) vs worst option</p>
+  </div>`;
+
+  document.getElementById('results').innerHTML=html;
+}
+
+// Initial draw
+drawSpokes();
+Object.entries(WAREHOUSES).forEach(([k,w])=>drawWH(w.lat,w.lng,w.name,'#ef4444',10));
+</script>
+</body>
+</html>
