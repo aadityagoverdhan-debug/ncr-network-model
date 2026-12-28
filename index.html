@@ -68,27 +68,28 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 
 <h2>Network Settings</h2>
-<label>Monthly GMV (₹ Cr) <input type="number" id="totalGMV" value="45" step="1"></label>
-<label>Avg spokes per DS <input type="number" id="spokesPerDS" value="5" min="3" max="10"></label>
-<label>DS count (0=auto) <input type="number" id="dsCount" value="0" step="1"></label>
+<label>Monthly GMV (₹ Cr) <span title="Total NCR monthly GMV. Used to distribute GMV across Dark Stores proportionally." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="totalGMV" value="45" step="1"></label>
+<label>Avg spokes per DS <span title="How many spokes each Dark Store absorbs. More spokes/DS = fewer DS = higher GMV per DS. Target: 4-7 spokes/DS for ₹3-4L GMV." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="spokesPerDS" value="5" min="3" max="10"></label>
+<label>DS count (0=auto) <span title="Override DS count. 0 = auto-calculate from total spokes ÷ spokes per DS." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="dsCount" value="0" step="1"></label>
 
-<h2>Transport Cost (per trip)</h2>
-<div class="info-box">Step function: vehicle size depends on DS daily weight. Bigger DS = bigger truck = higher cost/unit.</div>
-<label>Tata Ace (≤1T) <input type="number" id="costAce" value="1500"></label>
-<label>Bolero (≤2T) <input type="number" id="costBolero" value="2500"></label>
-<label>Eicher (≤5T) <input type="number" id="costEicher" value="4500"></label>
-<label>14ft truck (≤7T) <input type="number" id="cost14ft" value="6000"></label>
-<label>DS daily weight (kg) <input type="number" id="dsWeight" value="800"></label>
-<label>STN trips/day <input type="number" id="stnTrips" value="1"></label>
-<label>₹/km beyond 30km <input type="number" id="perKm" value="8"></label>
-<label>Road distance factor <input type="number" id="roadFactor" value="1.3" step="0.1"></label>
+<h2>Transport Cost <span title="Vehicle is picked by DS daily weight. Bigger DS needs bigger truck = higher cost. Per-km surcharge applies beyond 30km base distance." style="cursor:help;color:#3b82f6">ⓘ</span></h2>
+<div style="font-size:10px;color:#4b5563;margin:4px 0">Base trip cost + per-km surcharge beyond 30km. Vehicle picked by DS weight.</div>
+<div style="display:grid;grid-template-columns:1fr 80px 80px;gap:2px;font-size:11px;margin:4px 0">
+<span style="color:#818cf8;font-weight:600">Vehicle</span><span style="color:#818cf8;font-weight:600;text-align:right">Trip ₹</span><span style="color:#818cf8;font-weight:600;text-align:right">₹/km</span>
+<span>Ace (≤1T)</span><input type="number" id="costAce" value="1500"><input type="number" id="kmAce" value="6">
+<span>Bolero (≤2T)</span><input type="number" id="costBolero" value="2500"><input type="number" id="kmBolero" value="8">
+<span>Eicher (≤5T)</span><input type="number" id="costEicher" value="4500"><input type="number" id="kmEicher" value="10">
+<span>14ft (≤7T)</span><input type="number" id="cost14ft" value="6000"><input type="number" id="km14ft" value="12">
+</div>
+<label>DS daily weight (kg) <span title="Average weight sent to each Dark Store per day. Determines which vehicle is used (step function)." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="dsWeight" value="800"></label>
+<label>STN trips/day <span title="Number of STN dispatch trips per day from WH to each DS. 1 = daily delivery." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="stnTrips" value="1"></label>
+<label>Road factor <span title="Multiply straight-line distance by this to get road distance. 1.3 = roads are ~30% longer than crow-flies in NCR." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="roadFactor" value="1.3" step="0.1"></label>
 
-<h2>Warehouse Costs</h2>
-<label>Rent ₹/sqft (new WH) <input type="number" id="rentPerSqft" value="25"></label>
-<label>Per WH area (2-WH) sqft <input type="number" id="whArea" value="60000"></label>
-<label>1-WH area multiplier <input type="number" id="areaMultiplier" value="1.6" step="0.1"></label>
-<div class="info-box">1 WH area = per-WH area × multiplier (60K × 1.6 = 96K sqft). 2 WHs = 60K each. Economies of scale mean 1 WH needs less than 2× area.</div>
-<div class="info-box">Only Rent + STN Transport compared.<br>MP & OPEX same everywhere — excluded.<br>Road factor 1.3× converts straight-line to actual road distance.</div>
+<h2>Warehouse Costs <span title="Only Rent + Transport are compared. MP and OPEX are same at any location so excluded from comparison." style="cursor:help;color:#3b82f6">ⓘ</span></h2>
+<label>Rent ₹/sqft (new WH) <span title="Monthly rent per sqft for a new warehouse. Target ₹20-30/sqft outside Delhi belt." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="rentPerSqft" value="25"></label>
+<label>Per WH area (2-WH) sqft <span title="Area of each warehouse in the 2-WH scenario." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="whArea" value="60000"></label>
+<label>1-WH area multiplier <span title="1 WH needs more area than each of 2 WHs, but not 2×. 1.6 = 96K sqft for 1 WH vs 60K each for 2 WHs (120K total). Economies of scale." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="areaMultiplier" value="1.6" step="0.1"></label>
+<div style="font-size:10px;color:#4b5563;margin:4px 0">1 WH: 96K sqft = ₹24L rent | 2 WH: 60K×2 = ₹30L rent. MP & OPEX excluded (same everywhere).</div>
 
 <h2>Existing WH Rent (₹L/month)</h2>
 <div class="section">
@@ -155,10 +156,10 @@ function haversine(a,b){
 }
 
 function vehicleCost(wKg){
-  if(wKg<=1000)return+document.getElementById('costAce').value;
-  if(wKg<=2000)return+document.getElementById('costBolero').value;
-  if(wKg<=5000)return+document.getElementById('costEicher').value;
-  return+document.getElementById('cost14ft').value;
+  if(wKg<=1000)return{trip:+document.getElementById('costAce').value, km:+document.getElementById('kmAce').value};
+  if(wKg<=2000)return{trip:+document.getElementById('costBolero').value, km:+document.getElementById('kmBolero').value};
+  if(wKg<=5000)return{trip:+document.getElementById('costEicher').value, km:+document.getElementById('kmEicher').value};
+  return{trip:+document.getElementById('cost14ft').value, km:+document.getElementById('km14ft').value};
 }
 
 function kMeans(pts,k,maxIter=80){
@@ -255,13 +256,13 @@ function showWHOnMap(idx){
 function whCost(wh,dsList,label,isNew,isSingleWH){
   let trips=+document.getElementById('stnTrips').value;
   let dsWt=+document.getElementById('dsWeight').value;
-  let perKm=+document.getElementById('perKm').value;
   let roadFactor=+document.getElementById('roadFactor').value;
+  let vc=vehicleCost(dsWt); // {trip, km} based on vehicle type
   let transport=0,maxD=0,avgD=0;
   dsList.forEach(ds=>{
     let d=haversine(wh,ds)*roadFactor;
     avgD+=d;maxD=Math.max(maxD,d);
-    transport+=(vehicleCost(dsWt)+Math.max(0,d-30)*perKm)*trips*30;
+    transport+=(vc.trip+Math.max(0,d-30)*vc.km)*trips*30;
   });
   avgD/=Math.max(1,dsList.length);
 
