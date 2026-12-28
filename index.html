@@ -83,7 +83,7 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 <label>DS daily weight (kg) <span title="Average weight sent to each Dark Store per day. Determines which vehicle is used (step function)." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="dsWeight" value="800"></label>
 <label>STN trips/day <span title="Number of STN dispatch trips per day from WH to each DS. 1 = daily delivery." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="stnTrips" value="1"></label>
-<label>Road factor <span title="Multiply straight-line distance by this to get road distance. 1.3 = roads are ~30% longer than crow-flies in NCR." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="roadFactor" value="1.3" step="0.1"></label>
+<label>Road factor <span title="Multiply aerial distance for road distance. OSRM measured avg=1.36 across 21 NCR routes (range 1.06-1.74). Default 1.4." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="roadFactor" value="1.4" step="0.1"></label>
 
 <h2>Warehouse Costs <span title="Only Rent + Transport are compared. MP and OPEX are same at any location so excluded from comparison." style="cursor:help;color:#3b82f6">ⓘ</span></h2>
 <label>Rent ₹/sqft (new WH) <span title="Monthly rent per sqft for a new warehouse. Target ₹20-30/sqft outside Delhi belt." style="cursor:help;color:#3b82f6">ⓘ</span> <input type="number" id="rentPerSqft" value="25"></label>
