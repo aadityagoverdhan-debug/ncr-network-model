@@ -9,10 +9,26 @@
 
 
 function showPanel(id){
-  document.getElementById(id+'-panel').style.display='block';
+  // Hide all overlays
+  ['assumptions','versions'].forEach(function(s){
+    var p=document.getElementById(s+'-panel');
+    if(p)p.style.display='none';
+    var b=document.getElementById('pt-'+s);
+    if(b){b.style.background='transparent';}
+  });
+  var mb=document.getElementById('pt-model');
+  if(mb)mb.style.background='#3b82f6';
+  // Show requested panel
+  if(id!=='none'){
+    var p=document.getElementById(id+'-panel');
+    if(p)p.style.display='block';
+    var b=document.getElementById('pt-'+id);
+    if(b){b.style.background='#3b82f6';b.style.color='#fff';}
+    if(mb)mb.style.background='transparent';
+  }
 }
 function hidePanel(id){
-  document.getElementById(id+'-panel').style.display='none';
+  showPanel('none');
 }
 function saveVersion(){
   var name=prompt('Version name (e.g., "Vehicle rates v2"):');
@@ -120,10 +136,15 @@ tr.winner td{background:#1a2e1a !important}
 <body>
 <div class="header">
 <div><h1>NCR Warehouse Network Redesign</h1><div class="subtitle">Interactive cost optimisation model — 177 CMO spokes, 3 existing WHs</div></div>
-<div style="font-size:11px"><span style="color:#6b7280">Dadri: Closed | GGN CDC: Closed</span><br><span onclick="showPanel('assumptions')" style="color:#f59e0b;cursor:pointer;margin-right:12px">📋 Assumptions</span><span onclick="showPanel('versions')" style="color:#10b981;cursor:pointer">💾 Versions</span></div>
+<div style="font-size:11px;color:#6b7280">Dadri: Closed | GGN CDC: Closed</div>
 </div>
 <div class="container">
 <div class="sidebar">
+<div style="display:flex;gap:0;background:#252836;border-radius:8px;padding:2px;margin-bottom:8px">
+<button onclick="showPanel('none')" style="flex:1;padding:6px;background:#3b82f6;border:none;color:#fff;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700" id="pt-model">Model</button>
+<button onclick="showPanel('assumptions')" style="flex:1;padding:6px;background:transparent;border:none;color:#f59e0b;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700" id="pt-assumptions">Assumptions</button>
+<button onclick="showPanel('versions')" style="flex:1;padding:6px;background:transparent;border:none;color:#10b981;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700" id="pt-versions">Versions</button>
+</div>
 <div class="tabs">
 <button class="tab active" onclick="switchTab(0)">DS Network</button>
 <button class="tab" onclick="switchTab(1)">1 WH</button>
@@ -859,10 +880,26 @@ drawSpokes();
 Object.entries(WAREHOUSES).forEach(([k,w])=>drawWH(w.lat,w.lng,w.name,'#ef4444',10));
 
 function showPanel(id){
-  document.getElementById(id+'-panel').style.display='block';
+  // Hide all overlays
+  ['assumptions','versions'].forEach(function(s){
+    var p=document.getElementById(s+'-panel');
+    if(p)p.style.display='none';
+    var b=document.getElementById('pt-'+s);
+    if(b){b.style.background='transparent';}
+  });
+  var mb=document.getElementById('pt-model');
+  if(mb)mb.style.background='#3b82f6';
+  // Show requested panel
+  if(id!=='none'){
+    var p=document.getElementById(id+'-panel');
+    if(p)p.style.display='block';
+    var b=document.getElementById('pt-'+id);
+    if(b){b.style.background='#3b82f6';b.style.color='#fff';}
+    if(mb)mb.style.background='transparent';
+  }
 }
 function hidePanel(id){
-  document.getElementById(id+'-panel').style.display='none';
+  showPanel('none');
 }
 function saveVersion(){
   var name=prompt('Version name (e.g., "Vehicle rates v2"):');
