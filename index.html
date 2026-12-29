@@ -160,13 +160,13 @@ tr.winner td{background:#1a2e1a !important}
 <label>DS count (0=auto) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Dark Store Count</div><b>Override DS count or auto-calculate.</b><br><br>• <b>0 = auto</b>: total spokes ÷ spokes per DS<br>• Set manually to test specific DS counts<br>• K-means clustering determines optimal DS locations<br>• Fixed seed ensures same result every run</div> <input type="number" id="dsCount" value="0" step="1" onchange="calcWeight()"></label>
 
 <h2>Transport Cost <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Transport Cost Model</div><b>Vehicle picked by DS daily weight (step function).</b><br><br>• ≤1T → Tata Ace (₹1,500 + ₹6/km)<br>• ≤2T → Bolero (₹2,500 + ₹8/km)<br>• ≤5T → Eicher (₹4,500 + ₹10/km)<br>• ≤7T → 14ft truck (₹6,000 + ₹12/km)<br><br>Per-km surcharge applies <b>beyond 30km base</b>. Bigger DS = bigger truck = higher cost per unit — this naturally caps optimal DS GMV at ₹3-4L.</div></h2>
-<div style="font-size:10px;color:#4b5563;margin:4px 0">Base + ₹/km from MM team actual contracts (regression). Vehicle by DS weight.</div>
-<div style="display:grid;grid-template-columns:1fr 80px 80px;gap:2px;font-size:11px;margin:4px 0">
-<span style="color:#818cf8;font-weight:600">Vehicle</span><span style="color:#818cf8;font-weight:600;text-align:right">Trip ₹</span><span style="color:#818cf8;font-weight:600;text-align:right">₹/km</span>
-<span>Ace (≤1T)</span><input type="number" id="costAce" value="660"><input type="number" id="kmAce" value="8">
-<span>Bolero (≤2T)</span><input type="number" id="costBolero" value="1080"><input type="number" id="kmBolero" value="9">
-<span>Canter (≤5T)</span><input type="number" id="costEicher" value="2594"><input type="number" id="kmEicher" value="24">
-<span>Truck 32ft (≤7T)</span><input type="number" id="cost14ft" value="3891"><input type="number" id="km14ft" value="24">
+<div style="font-size:10px;color:#4b5563;margin:4px 0">Fixed monthly contract + extra ₹/km beyond included km. From MM team actuals.</div>
+<div style="display:grid;grid-template-columns:1fr 65px 50px 45px;gap:2px;font-size:10px;margin:4px 0">
+<span style="color:#818cf8;font-weight:600">Vehicle</span><span style="color:#818cf8;font-weight:600;text-align:right">₹/mo</span><span style="color:#818cf8;font-weight:600;text-align:right">Incl km</span><span style="color:#818cf8;font-weight:600;text-align:right">Ex ₹/km</span>
+<span>Ace (≤1T)</span><input type="number" id="costAce" value="44000"><input type="number" id="inclAce" value="3000"><input type="number" id="kmAce" value="8">
+<span>Bolero (≤2T)</span><input type="number" id="costBolero" value="72000"><input type="number" id="inclBolero" value="4500"><input type="number" id="kmBolero" value="10">
+<span>Canter (≤5T)</span><input type="number" id="costEicher" value="180000"><input type="number" id="inclEicher" value="4000"><input type="number" id="kmEicher" value="26">
+<span>Truck 32ft (≤7T)</span><input type="number" id="cost14ft" value="264000"><input type="number" id="incl14ft" value="6500"><input type="number" id="km14ft" value="28">
 </div>
 <label>GMV per kg (₹) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">GMV per Kg</div><b>Average selling price per kg of goods.</b><br><br>• Grocery avg: ~₹120/kg<br>• Used to calculate DS daily weight from GMV<br>• Weight = Daily GMV ÷ GMV per kg<br>• e.g. ₹4L GMV ÷ ₹120/kg = 3,333 kg</div> <input type="number" id="gmvPerKg" value="120" onchange="calcWeight()"></label>
 <label>DS daily weight (kg) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">DS Daily Weight</div><b>Average kg sent to each Dark Store per day.</b><br><br>• Determines which vehicle is used (step function)<br>• 800kg = Tata Ace (cheapest)<br>• If DS GMV grows → weight increases → needs Bolero/Eicher → cost jumps<br>• This is the key mechanism that makes ₹3-4L GMV optimal</div> <input type="number" id="dsWeight" value="3333"></label>
@@ -439,10 +439,10 @@ function haversine(a,b){
 }
 
 function vehicleCost(wKg){
-  if(wKg<=1000)return{trip:+document.getElementById('costAce').value, km:+document.getElementById('kmAce').value};
-  if(wKg<=2000)return{trip:+document.getElementById('costBolero').value, km:+document.getElementById('kmBolero').value};
-  if(wKg<=5000)return{trip:+document.getElementById('costEicher').value, km:+document.getElementById('kmEicher').value};
-  return{trip:+document.getElementById('cost14ft').value, km:+document.getElementById('km14ft').value};
+  if(wKg<=1000)return{monthly:+document.getElementById('costAce').value, inclKm:+document.getElementById('inclAce').value, extraKm:+document.getElementById('kmAce').value};
+  if(wKg<=2000)return{monthly:+document.getElementById('costBolero').value, inclKm:+document.getElementById('inclBolero').value, extraKm:+document.getElementById('kmBolero').value};
+  if(wKg<=5000)return{monthly:+document.getElementById('costEicher').value, inclKm:+document.getElementById('inclEicher').value, extraKm:+document.getElementById('kmEicher').value};
+  return{monthly:+document.getElementById('cost14ft').value, inclKm:+document.getElementById('incl14ft').value, extraKm:+document.getElementById('km14ft').value};
 }
 
 function kMeans(pts,k,maxIter=80){
