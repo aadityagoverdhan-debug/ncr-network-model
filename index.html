@@ -66,18 +66,6 @@ function calcWeight(){
 }
 calcWeight();
 
-
-function switchSection(name){
-  ['model','assumptions','versions'].forEach(function(s){
-    var btn=document.getElementById('sec-'+s);
-    btn.style.background=s===name?'#3b82f6':'transparent';
-    btn.style.color=s===name?'#fff':s==='assumptions'?'#f59e0b':'#10b981';
-    var panel=document.getElementById('overlay-'+s);
-    if(panel) panel.style.display=(s===name&&s!=='model')?'block':'none';
-  });
-  if(name==='versions')renderVersions();
-}
-
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -132,16 +120,10 @@ tr.winner td{background:#1a2e1a !important}
 <body>
 <div class="header">
 <div><h1>NCR Warehouse Network Redesign</h1><div class="subtitle">Interactive cost optimisation model — 177 CMO spokes, 3 existing WHs</div></div>
-<div style="font-size:11px;color:#6b7280">Dadri: Closed | GGN CDC: Closed</div>
+<div style="font-size:11px"><span style="color:#6b7280">Dadri: Closed | GGN CDC: Closed</span><br><span onclick="showPanel('assumptions')" style="color:#f59e0b;cursor:pointer;margin-right:12px">📋 Assumptions</span><span onclick="showPanel('versions')" style="color:#10b981;cursor:pointer">💾 Versions</span></div>
 </div>
 <div class="container">
 <div class="sidebar">
-<div style="display:flex;gap:0;background:#252836;border-radius:8px;padding:2px;margin-bottom:10px">
-<button id="sec-model" onclick="switchSection('model')" style="flex:1;padding:7px 4px;background:#3b82f6;border:none;color:#fff;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700">Model</button>
-<button id="sec-assumptions" onclick="switchSection('assumptions')" style="flex:1;padding:7px 4px;background:transparent;border:none;color:#f59e0b;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700">Assumptions</button>
-<button id="sec-versions" onclick="switchSection('versions')" style="flex:1;padding:7px 4px;background:transparent;border:none;color:#10b981;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700">Versions</button>
-</div>
-<div id="section-model">
 <div class="tabs">
 <button class="tab active" onclick="switchTab(0)">DS Network</button>
 <button class="tab" onclick="switchTab(1)">1 WH</button>
@@ -249,11 +231,6 @@ tr.winner td{background:#1a2e1a !important}
 <div style="color:#4b5563;font-size:10px;margin-top:8px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
 </div>
 </div>
-</div>
-
-</div>
-</div>
-
 </div>
 
 <div class="map-area">
@@ -378,48 +355,12 @@ tr.winner td{background:#1a2e1a !important}
 <div style="color:#4b5563;font-size:10px;margin-top:16px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
 </div>
 
-
-
-<div id="overlay-assumptions" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:20px 28px">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-<h2 style="color:#f59e0b;margin:0;font-size:16px;text-transform:none;letter-spacing:0">Assumptions & Logic</h2>
-<button onclick="switchSection('model')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12px">✕ Back to Model</button>
+<div id="versions-panel" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:24px 32px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+<h2 style="color:#10b981;margin:0;font-size:18px;text-transform:none;letter-spacing:0">Saved Versions</h2>
+<button onclick="hidePanel('versions')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 16px;border-radius:6px;cursor:pointer">✕ Close</button>
 </div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-<div class="section"><div class="section-title" style="color:#60a5fa">Data Source</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• <b style="color:#e0e0e0">177 CMO spokes</b> matched by CP ID<br>• Source: cmo_spokes table (Athena)<br>• NCR: C1(46) C3(33) C4(41) C5(29) C2(27)<br>• No DPs, motherhubs, or duplicates</div></div>
-
-<div class="section"><div class="section-title" style="color:#60a5fa">Road Distances</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• <b style="color:#e0e0e0">Actual OSRM road distances</b><br>• 16 WHs × 177 spokes = 2,832 real routes<br>• NOT aerial — OpenStreetMap routing<br>• Road factor 1.4 is fallback only</div></div>
-
-<div class="section"><div class="section-title" style="color:#60a5fa">Cost Model</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• <b style="color:#e0e0e0">Only Rent + Transport</b> compared<br>• MP excluded: same at any location<br>• OPEX excluded: same everywhere<br>• Transport = trip cost + ₹/km beyond 30km</div></div>
-
-<div class="section"><div class="section-title" style="color:#60a5fa">Vehicle Selection</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• ≤1T → Ace (₹1,500 + ₹6/km)<br>• ≤2T → Bolero (₹2,500 + ₹8/km)<br>• ≤5T → Eicher (₹4,500 + ₹10/km)<br>• ≤7T → 14ft (₹6,000 + ₹12/km)</div></div>
-
-<div class="section"><div class="section-title" style="color:#60a5fa">DS Weight</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• Weight = Daily GMV ÷ ₹120/kg<br>• ₹4L GMV → 3,333 kg → <b style="color:#f59e0b">Eicher</b><br>• Step function caps optimal DS GMV</div></div>
-
-<div class="section"><div class="section-title" style="color:#60a5fa">WH Area</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• 1-WH: 60K × 1.6 = 96K sqft (₹24L)<br>• 2-WH: 60K × 2 = 120K sqft (₹30L)<br>• Economies of scale for single WH</div></div>
-
-<div class="section"><div class="section-title" style="color:#60a5fa">Clustering</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• K-means, fixed seed (deterministic)<br>• Target: ₹3-4L daily GMV per DS<br>• Low-GMV spoke → close, don't serve</div></div>
-
-<div class="section"><div class="section-title" style="color:#ef4444">Limitations</div>
-<div style="font-size:11px;color:#9ca3af;line-height:1.6">• Spoke GMV estimated proportionally<br>• Vehicle costs pending validation<br>• No tolls, traffic, driver costs<br>• Geographic clustering only</div></div>
-</div>
-<div style="color:#4b5563;font-size:10px;margin-top:12px">Updated: 29 Dec 2026 | CTC ref: HR ₹660, UP-NCR ₹604, UP ₹570/day</div>
-</div>
-
-<div id="overlay-versions" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:20px 28px">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-<h2 style="color:#10b981;margin:0;font-size:16px;text-transform:none;letter-spacing:0">Saved Versions</h2>
-<button onclick="switchSection('model')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:5px 14px;border-radius:6px;cursor:pointer;font-size:12px">✕ Back to Model</button>
-</div>
-<div style="font-size:12px;color:#6b7280;margin-bottom:10px">Change inputs → Run → Save. Load any version to compare.</div>
-<button onclick="saveVersion()" style="background:#10b981;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:700;margin-bottom:12px">💾 Save Current as Version</button>
+<div style="font-size:12px;color:#6b7280;margin-bottom:12px">Change inputs → Run → Save as Version. Load any version to compare.</div>
 <div id="versions-list"></div>
 </div>
 <div id="map"></div>
@@ -974,18 +915,6 @@ function calcWeight(){
   document.getElementById('dsWeight').value=weight;
 }
 calcWeight();
-
-
-function switchSection(name){
-  ['model','assumptions','versions'].forEach(function(s){
-    var btn=document.getElementById('sec-'+s);
-    btn.style.background=s===name?'#3b82f6':'transparent';
-    btn.style.color=s===name?'#fff':s==='assumptions'?'#f59e0b':'#10b981';
-    var panel=document.getElementById('overlay-'+s);
-    if(panel) panel.style.display=(s===name&&s!=='model')?'block':'none';
-  });
-  if(name==='versions')renderVersions();
-}
 
 </script>
 </body>
