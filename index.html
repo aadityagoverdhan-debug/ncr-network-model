@@ -66,6 +66,17 @@ function calcWeight(){
 }
 calcWeight();
 
+
+function switchSection(name){
+  ['model','assumptions','versions'].forEach(function(s){
+    document.getElementById('section-'+s).style.display=s===name?'block':'none';
+    var btn=document.getElementById('sec-'+s);
+    btn.style.background=s===name?'#3b82f6':'transparent';
+    btn.style.color=s===name?'#fff':s==='assumptions'?'#f59e0b':'#10b981';
+  });
+  if(name==='versions')renderVersions();
+}
+
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -124,6 +135,12 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 <div class="container">
 <div class="sidebar">
+<div style="display:flex;gap:0;background:#252836;border-radius:8px;padding:2px;margin-bottom:10px">
+<button id="sec-model" onclick="switchSection('model')" style="flex:1;padding:7px 4px;background:#3b82f6;border:none;color:#fff;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700">Model</button>
+<button id="sec-assumptions" onclick="switchSection('assumptions')" style="flex:1;padding:7px 4px;background:transparent;border:none;color:#f59e0b;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700">Assumptions</button>
+<button id="sec-versions" onclick="switchSection('versions')" style="flex:1;padding:7px 4px;background:transparent;border:none;color:#10b981;cursor:pointer;font-size:11px;border-radius:6px;font-weight:700">Versions</button>
+</div>
+<div id="section-model">
 <div class="tabs">
 <button class="tab active" onclick="switchTab(0)">DS Network</button>
 <button class="tab" onclick="switchTab(1)">1 WH</button>
@@ -165,16 +182,8 @@ tr.winner td{background:#1a2e1a !important}
 <label>Bahadurgarh <input type="number" id="bdhRent" value="12.6" step="0.1"></label>
 </div>
 
-<div style="display:flex;gap:0;margin:12px 0 0;background:#252836;border-radius:6px;padding:2px">
-<button onclick="document.querySelectorAll('.bottom-tab').forEach(function(x){x.style.display='none'});document.getElementById('model-tab').style.display='block'" style="flex:1;padding:6px 4px;background:#3b82f6;border:none;color:#fff;cursor:pointer;font-size:10px;border-radius:4px;font-weight:600">Model</button>
-<button onclick="showPanel('assumptions')" style="flex:1;padding:6px 4px;background:transparent;border:none;color:#f59e0b;cursor:pointer;font-size:10px;border-radius:4px;font-weight:600">Assumptions</button>
-<button onclick="showPanel('versions')" style="flex:1;padding:6px 4px;background:transparent;border:none;color:#10b981;cursor:pointer;font-size:10px;border-radius:4px;font-weight:600">Versions</button>
-</div>
-
-<div id="model-tab" class="bottom-tab">
 <button class="btn" onclick="run()">▶ Run Simulation</button>
 <button onclick="saveVersion()" style="background:none;border:1px solid #10b981;color:#10b981;padding:5px;border-radius:6px;cursor:pointer;font-size:11px;width:100%;margin:4px 0">💾 Save as Version</button>
-</div>
 
 <div style="margin-top:12px;display:none">
 <button onclick="document.getElementById('notes-panel').style.display=document.getElementById('notes-panel').style.display==='none'?'block':'none'" style="background:none;border:1px solid #3a3d4a;color:#60a5fa;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;width:100%">ⓘ Assumptions & Notes</button>
@@ -239,6 +248,45 @@ tr.winner td{background:#1a2e1a !important}
 <div style="color:#4b5563;font-size:10px;margin-top:8px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
 </div>
 </div>
+</div>
+
+<div id="section-assumptions" style="display:none;padding:4px 0">
+<h2 style="color:#f59e0b;font-size:14px;text-transform:none;letter-spacing:0;margin-bottom:10px">Assumptions & Logic</h2>
+
+<div class="section"><div class="section-title" style="color:#60a5fa">Data Source</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• <b style="color:#e0e0e0">177 CMO spokes</b> matched by CP ID from active spoke sheet<br>• Source: cmo_spokes table (Athena)<br>• NCR only: C1(46) C3(33) C4(41) C5(29) C2(27)<br>• No DPs, no motherhubs, no duplicates</div></div>
+
+<div class="section"><div class="section-title" style="color:#60a5fa">Road Distances</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• <b style="color:#e0e0e0">Actual OSRM road distances</b> precomputed<br>• 16 WHs × 177 spokes = 2,832 real routes<br>• NOT aerial — actual OpenStreetMap routing<br>• Road factor 1.4 is fallback only</div></div>
+
+<div class="section"><div class="section-title" style="color:#60a5fa">Cost Model</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• <b style="color:#e0e0e0">Only Rent + Transport</b> compared<br>• MP excluded: same headcount at any location<br>• OPEX excluded: same everywhere<br>• Transport = trip cost + ₹/km beyond 30km</div></div>
+
+<div class="section"><div class="section-title" style="color:#60a5fa">DS Weight</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• Weight = Daily GMV ÷ GMV/kg (₹120)<br>• ₹4L GMV → 3,333 kg → <b style="color:#f59e0b">Eicher</b><br>• Vehicle step function caps optimal DS GMV</div></div>
+
+<div class="section"><div class="section-title" style="color:#60a5fa">WH Area</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• 1-WH: 60K × 1.6 = 96K sqft (₹24L rent)<br>• 2-WH: 60K × 2 = 120K sqft (₹30L rent)<br>• 1 WH < 2× due to economies of scale</div></div>
+
+<div class="section"><div class="section-title" style="color:#60a5fa">Clustering</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• K-means, fixed seed (deterministic)<br>• Target: ₹3-4L daily GMV per DS<br>• Low-GMV spoke → close (don't waste transport)</div></div>
+
+<div class="section"><div class="section-title" style="color:#60a5fa">CTC Rates (ref)</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• Haryana ₹660/d | UP-NCR ₹604 | UP ₹570<br>• Not in model (MP same everywhere)</div></div>
+
+<div class="section"><div class="section-title" style="color:#ef4444">Limitations</div>
+<div style="font-size:11px;color:#9ca3af;line-height:1.6">• Spoke GMV estimated proportionally<br>• Vehicle costs pending team validation<br>• No tolls, traffic, driver costs modeled<br>• Geographic clustering only</div></div>
+
+<div style="color:#4b5563;font-size:10px;margin-top:8px">Last updated: 29 Dec 2026</div>
+</div>
+
+<div id="section-versions" style="display:none;padding:4px 0">
+<h2 style="color:#10b981;font-size:14px;text-transform:none;letter-spacing:0;margin-bottom:6px">Saved Versions</h2>
+<div style="font-size:11px;color:#6b7280;margin-bottom:10px">Change inputs → Run → Save. Load any version to compare.</div>
+<button onclick="saveVersion()" style="background:#10b981;color:#fff;border:none;padding:8px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;width:100%;margin-bottom:10px">💾 Save Current as Version</button>
+<div id="versions-list"></div>
+</div>
+
 </div>
 
 <div class="map-area">
@@ -363,14 +411,7 @@ tr.winner td{background:#1a2e1a !important}
 <div style="color:#4b5563;font-size:10px;margin-top:16px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
 </div>
 
-<div id="versions-panel" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:24px 32px">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-<h2 style="color:#10b981;margin:0;font-size:18px;text-transform:none;letter-spacing:0">Saved Versions</h2>
-<button onclick="hidePanel('versions')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 16px;border-radius:6px;cursor:pointer">✕ Close</button>
-</div>
-<div style="font-size:12px;color:#6b7280;margin-bottom:12px">Change inputs → Run → Save as Version. Load any version to compare.</div>
-<div id="versions-list"></div>
-</div>
+
 <div id="map"></div>
 <div class="results-panel" id="results">
 <div class="info-box" style="border-color:#f59e0b">
@@ -923,6 +964,17 @@ function calcWeight(){
   document.getElementById('dsWeight').value=weight;
 }
 calcWeight();
+
+
+function switchSection(name){
+  ['model','assumptions','versions'].forEach(function(s){
+    document.getElementById('section-'+s).style.display=s===name?'block':'none';
+    var btn=document.getElementById('sec-'+s);
+    btn.style.background=s===name?'#3b82f6':'transparent';
+    btn.style.color=s===name?'#fff':s==='assumptions'?'#f59e0b':'#10b981';
+  });
+  if(name==='versions')renderVersions();
+}
 
 </script>
 </body>
