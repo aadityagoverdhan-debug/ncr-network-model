@@ -14,30 +14,45 @@ function showPanel(id){
 function hidePanel(id){
   document.getElementById(id+'-panel').style.display='none';
 }
-function submitSuggestion(){
-  var cat=document.getElementById('sug-cat').value;
-  var text=document.getElementById('sug-text').value;
-  var name=document.getElementById('sug-name').value;
-  if(!text.trim()){alert('Please enter a suggestion');return;}
-  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
-  items.push({cat:cat,text:text,name:name||'Anonymous',date:new Date().toLocaleDateString()});
-  localStorage.setItem('ncr_suggestions',JSON.stringify(items));
-  document.getElementById('sug-text').value='';
-  document.getElementById('sug-name').value='';
-  renderSuggestions();
-  alert('Suggestion submitted! It will be reviewed.');
+function saveVersion(){
+  var name=prompt('Version name (e.g., "Vehicle rates v2"):');
+  if(!name)return;
+  var comment=prompt('What changed?');
+  var ids=['totalGMV','spokesPerDS','dsCount','costAce','kmAce','costBolero','kmBolero','costEicher','kmEicher','cost14ft','km14ft','gmvPerKg','dsWeight','stnTrips','roadFactor','rentPerSqft','whArea','areaMultiplier','ggnRent','snpRent','bdhRent'];
+  var inputs={};ids.forEach(function(id){var el=document.getElementById(id);if(el)inputs[id]=el.value;});
+  var versions=JSON.parse(localStorage.getItem('ncr_versions')||'[]');
+  versions.push({name:name,comment:comment||'',inputs:inputs,date:new Date().toLocaleString(),by:prompt('Your name:')||'Anonymous'});
+  localStorage.setItem('ncr_versions',JSON.stringify(versions));
+  renderVersions();
+  alert('Saved: '+name);
 }
-function renderSuggestions(){
-  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
-  var el=document.getElementById('sug-items');
-  if(!items.length){el.innerHTML='No suggestions yet';return;}
-  el.innerHTML=items.map(function(s,i){
-    return '<div style="background:#252836;padding:8px 12px;border-radius:6px;margin:6px 0;border-left:3px solid #10b981">'+
-      '<div style="display:flex;justify-content:space-between"><span style="color:#10b981;font-weight:600">'+s.cat+'</span><span style="color:#4b5563;font-size:10px">'+s.date+' · '+s.name+'</span></div>'+
-      '<div style="color:#c0c0c0;margin-top:4px">'+s.text+'</div></div>';
+function loadVersion(i){
+  var v=JSON.parse(localStorage.getItem('ncr_versions')||'[]')[i];if(!v)return;
+  Object.keys(v.inputs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=v.inputs[id];});
+  hidePanel('versions');if(typeof calcWeight==='function')calcWeight();
+  alert('Loaded: '+v.name+'. Click Run Simulation.');
+}
+function deleteVersion(i){
+  if(!confirm('Delete?'))return;
+  var v=JSON.parse(localStorage.getItem('ncr_versions')||'[]');v.splice(i,1);
+  localStorage.setItem('ncr_versions',JSON.stringify(v));renderVersions();
+}
+function renderVersions(){
+  var v=JSON.parse(localStorage.getItem('ncr_versions')||'[]'),el=document.getElementById('versions-list');
+  if(!el)return;
+  if(!v.length){el.innerHTML='<div style="color:#6b7280;font-size:12px">No versions yet.</div>';return;}
+  el.innerHTML=v.map(function(x,i){
+    return '<div style="background:#252836;padding:10px 12px;border-radius:8px;margin:6px 0;border-left:3px solid #10b981">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center">'+
+      '<b style="color:#10b981">'+x.name+'</b>'+
+      '<div><button onclick="loadVersion('+i+')" style="background:#3b82f6;color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:11px;margin-right:4px">Load</button>'+
+      '<button onclick="deleteVersion('+i+')" style="background:#ef4444;color:#fff;border:none;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:11px">✕</button></div></div>'+
+      '<div style="color:#6b7280;font-size:10px">'+x.date+' · '+x.by+'</div>'+
+      (x.comment?'<div style="color:#9ca3af;font-size:11px;margin-top:2px">'+x.comment+'</div>':'')+
+    '</div>';
   }).join('');
 }
-renderSuggestions();
+renderVersions();
 
 
 function calcWeight(){
@@ -105,7 +120,7 @@ tr.winner td{background:#1a2e1a !important}
 <body>
 <div class="header">
 <div><h1>NCR Warehouse Network Redesign</h1><div class="subtitle">Interactive cost optimisation model — 177 CMO spokes, 3 existing WHs</div></div>
-<div style="font-size:11px;color:#6b7280">Dadri: Closed | GGN CDC: Closed</div>
+<div style="font-size:11px"><span style="color:#6b7280">Dadri: Closed | GGN CDC: Closed</span><br><span onclick="showPanel('assumptions')" style="color:#f59e0b;cursor:pointer;margin-right:12px">📋 Assumptions</span><span onclick="showPanel('versions')" style="color:#10b981;cursor:pointer">💾 Versions</span></div>
 </div>
 <div class="container">
 <div class="sidebar">
@@ -115,8 +130,7 @@ tr.winner td{background:#1a2e1a !important}
 <button class="tab" onclick="switchTab(2)">2 WH (Existing)</button>
 <button class="tab" onclick="switchTab(3)">2 WH (New)</button>
 <button class="tab" onclick="switchTab(4)">Compare</button>
-<button class="tab" onclick="showPanel('assumptions')" style="color:#f59e0b">Assumptions</button>
-<button class="tab" onclick="showPanel('suggestions')" style="color:#10b981">Suggest</button>
+
 </div>
 
 <h2>Network Settings</h2>
@@ -152,6 +166,7 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 
 <button class="btn" onclick="run()">▶ Run Simulation</button>
+<button onclick="saveVersion()" style="background:none;border:1px solid #10b981;color:#10b981;padding:5px;border-radius:6px;cursor:pointer;font-size:11px;width:100%;margin:4px 0">💾 Save as Version</button>
 
 <div style="margin-top:12px;display:none">
 <button onclick="document.getElementById('notes-panel').style.display=document.getElementById('notes-panel').style.display==='none'?'block':'none'" style="background:none;border:1px solid #3a3d4a;color:#60a5fa;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;width:100%">ⓘ Assumptions & Notes</button>
@@ -340,50 +355,13 @@ tr.winner td{background:#1a2e1a !important}
 <div style="color:#4b5563;font-size:10px;margin-top:16px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
 </div>
 
-<div id="suggestions-panel" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:24px 32px">
+<div id="versions-panel" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:24px 32px">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
-<h2 style="color:#10b981;margin:0;font-size:18px;text-transform:none;letter-spacing:0">Suggestions & Change Requests</h2>
-<button onclick="hidePanel('suggestions')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 16px;border-radius:6px;cursor:pointer">✕ Close</button>
+<h2 style="color:#10b981;margin:0;font-size:18px;text-transform:none;letter-spacing:0">Saved Versions</h2>
+<button onclick="hidePanel('versions')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 16px;border-radius:6px;cursor:pointer">✕ Close</button>
 </div>
-
-<div style="font-size:12px;color:#9ca3af;margin-bottom:16px">Submit suggestions for model changes. These will be reviewed and pushed as updates.</div>
-
-<div class="section" style="margin-bottom:12px">
-<label style="flex-direction:column;align-items:flex-start;gap:4px">
-<span style="color:#818cf8;font-weight:600">Category</span>
-<select id="sug-cat" style="width:100%">
-<option>Vehicle Costs</option>
-<option>DS Weight / GMV</option>
-<option>Rent Assumptions</option>
-<option>WH Area</option>
-<option>New Location to Add</option>
-<option>Spoke Data Correction</option>
-<option>Distance / Route Issue</option>
-<option>Other</option>
-</select>
-</label>
-</div>
-
-<div class="section" style="margin-bottom:12px">
-<label style="flex-direction:column;align-items:flex-start;gap:4px">
-<span style="color:#818cf8;font-weight:600">Your Suggestion</span>
-<textarea id="sug-text" rows="4" style="width:100%;background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:8px;border-radius:6px;font-size:12px;font-family:inherit;resize:vertical" placeholder="e.g., Ace trip cost should be ₹1,800 not ₹1,500 based on current vendor rates..."></textarea>
-</label>
-</div>
-
-<div class="section" style="margin-bottom:12px">
-<label style="flex-direction:column;align-items:flex-start;gap:4px">
-<span style="color:#818cf8;font-weight:600">Your Name</span>
-<input type="text" id="sug-name" style="width:100%;background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 8px;border-radius:6px;font-size:12px" placeholder="e.g., Rahul - Vehicle Team">
-</label>
-</div>
-
-<button onclick="submitSuggestion()" style="background:#10b981;color:#fff;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700">Submit Suggestion</button>
-
-<div id="sug-list" style="margin-top:20px">
-<h3 style="color:#818cf8;font-size:13px;margin-bottom:8px">Previous Suggestions</h3>
-<div id="sug-items" style="font-size:12px;color:#6b7280">No suggestions yet</div>
-</div>
+<div style="font-size:12px;color:#6b7280;margin-bottom:12px">Change inputs → Run → Save as Version. Load any version to compare.</div>
+<div id="versions-list"></div>
 </div>
 <div id="map"></div>
 <div class="results-panel" id="results">
@@ -886,30 +864,45 @@ function showPanel(id){
 function hidePanel(id){
   document.getElementById(id+'-panel').style.display='none';
 }
-function submitSuggestion(){
-  var cat=document.getElementById('sug-cat').value;
-  var text=document.getElementById('sug-text').value;
-  var name=document.getElementById('sug-name').value;
-  if(!text.trim()){alert('Please enter a suggestion');return;}
-  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
-  items.push({cat:cat,text:text,name:name||'Anonymous',date:new Date().toLocaleDateString()});
-  localStorage.setItem('ncr_suggestions',JSON.stringify(items));
-  document.getElementById('sug-text').value='';
-  document.getElementById('sug-name').value='';
-  renderSuggestions();
-  alert('Suggestion submitted! It will be reviewed.');
+function saveVersion(){
+  var name=prompt('Version name (e.g., "Vehicle rates v2"):');
+  if(!name)return;
+  var comment=prompt('What changed?');
+  var ids=['totalGMV','spokesPerDS','dsCount','costAce','kmAce','costBolero','kmBolero','costEicher','kmEicher','cost14ft','km14ft','gmvPerKg','dsWeight','stnTrips','roadFactor','rentPerSqft','whArea','areaMultiplier','ggnRent','snpRent','bdhRent'];
+  var inputs={};ids.forEach(function(id){var el=document.getElementById(id);if(el)inputs[id]=el.value;});
+  var versions=JSON.parse(localStorage.getItem('ncr_versions')||'[]');
+  versions.push({name:name,comment:comment||'',inputs:inputs,date:new Date().toLocaleString(),by:prompt('Your name:')||'Anonymous'});
+  localStorage.setItem('ncr_versions',JSON.stringify(versions));
+  renderVersions();
+  alert('Saved: '+name);
 }
-function renderSuggestions(){
-  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
-  var el=document.getElementById('sug-items');
-  if(!items.length){el.innerHTML='No suggestions yet';return;}
-  el.innerHTML=items.map(function(s,i){
-    return '<div style="background:#252836;padding:8px 12px;border-radius:6px;margin:6px 0;border-left:3px solid #10b981">'+
-      '<div style="display:flex;justify-content:space-between"><span style="color:#10b981;font-weight:600">'+s.cat+'</span><span style="color:#4b5563;font-size:10px">'+s.date+' · '+s.name+'</span></div>'+
-      '<div style="color:#c0c0c0;margin-top:4px">'+s.text+'</div></div>';
+function loadVersion(i){
+  var v=JSON.parse(localStorage.getItem('ncr_versions')||'[]')[i];if(!v)return;
+  Object.keys(v.inputs).forEach(function(id){var el=document.getElementById(id);if(el)el.value=v.inputs[id];});
+  hidePanel('versions');if(typeof calcWeight==='function')calcWeight();
+  alert('Loaded: '+v.name+'. Click Run Simulation.');
+}
+function deleteVersion(i){
+  if(!confirm('Delete?'))return;
+  var v=JSON.parse(localStorage.getItem('ncr_versions')||'[]');v.splice(i,1);
+  localStorage.setItem('ncr_versions',JSON.stringify(v));renderVersions();
+}
+function renderVersions(){
+  var v=JSON.parse(localStorage.getItem('ncr_versions')||'[]'),el=document.getElementById('versions-list');
+  if(!el)return;
+  if(!v.length){el.innerHTML='<div style="color:#6b7280;font-size:12px">No versions yet.</div>';return;}
+  el.innerHTML=v.map(function(x,i){
+    return '<div style="background:#252836;padding:10px 12px;border-radius:8px;margin:6px 0;border-left:3px solid #10b981">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center">'+
+      '<b style="color:#10b981">'+x.name+'</b>'+
+      '<div><button onclick="loadVersion('+i+')" style="background:#3b82f6;color:#fff;border:none;padding:3px 10px;border-radius:4px;cursor:pointer;font-size:11px;margin-right:4px">Load</button>'+
+      '<button onclick="deleteVersion('+i+')" style="background:#ef4444;color:#fff;border:none;padding:3px 6px;border-radius:4px;cursor:pointer;font-size:11px">✕</button></div></div>'+
+      '<div style="color:#6b7280;font-size:10px">'+x.date+' · '+x.by+'</div>'+
+      (x.comment?'<div style="color:#9ca3af;font-size:11px;margin-top:2px">'+x.comment+'</div>':'')+
+    '</div>';
   }).join('');
 }
-renderSuggestions();
+renderVersions();
 
 
 function calcWeight(){
