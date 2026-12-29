@@ -5,11 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NCR Warehouse Network Redesign</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+// Tip popups - position fixed beside the icon
+document.addEventListener('click',function(){
+  document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
+  document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
+});
+document.querySelectorAll('.tip').forEach(function(tip){
+  tip.addEventListener('click',function(e){
+    e.stopPropagation();
+    var wasOpen=this.classList.contains('open');
+    document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
+    document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
+    if(!wasOpen){
+      var box=this.querySelector('.tip-box');
+      var rect=this.getBoundingClientRect();
+      box.style.left=(rect.right+8)+'px';
+      var top=rect.top-10;
+      box.style.display='block';
+      if(top+box.offsetHeight>window.innerHeight-20) top=window.innerHeight-box.offsetHeight-20;
+      if(top<10) top=10;
+      box.style.top=top+'px';
+      this.classList.add('open');
+    }
+  });
+});
+</script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 .tip{position:relative;display:inline-block;cursor:pointer;color:#3b82f6;font-size:13px;margin-left:4px;user-select:none}
-.tip .tip-box{display:none;position:absolute;left:24px;top:-4px;width:260px;background:#1a1d27;border:1px solid #3b82f6;border-radius:8px;padding:10px 12px;font-size:11px;color:#c0c0c0;line-height:1.6;z-index:1001;box-shadow:0 4px 16px rgba(0,0,0,0.6)}
+.tip .tip-box{display:none;position:fixed;width:280px;background:#1a1d27;border:1px solid #3b82f6;border-radius:8px;padding:10px 12px;font-size:11px;color:#c0c0c0;line-height:1.6;z-index:1001;box-shadow:0 4px 16px rgba(0,0,0,0.6)}
 .tip.open .tip-box{display:block}
 .tip .tip-box b{color:#e0e0e0}
 .tip .tip-box .tip-title{color:#60a5fa;font-weight:700;font-size:14px;margin-bottom:6px;border-bottom:1px solid #2a2d3a;padding-bottom:4px}
@@ -18,7 +43,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e0e0e
 .header h1{font-size:18px;color:#60a5fa}
 .header .subtitle{font-size:12px;color:#6b7280}
 .container{display:flex;height:calc(100vh - 50px);overflow:hidden}
-.sidebar{width:340px;background:#1a1d27;overflow-y:auto;overflow-x:visible;padding:14px;border-right:1px solid #2a2d3a;flex-shrink:0}
+.sidebar{width:340px;background:#1a1d27;overflow-y:auto;padding:14px;border-right:1px solid #2a2d3a;flex-shrink:0}
 .map-area{flex:1;display:flex;flex-direction:column;min-width:0}
 #map{height:calc(100vh - 330px);width:100%;position:relative;z-index:1}
 .results-panel{height:280px;background:#1a1d27;border-top:2px solid #3b82f6;overflow-y:auto;padding:14px 20px;flex-shrink:0}
@@ -665,6 +690,31 @@ function scenarioCompare(dsList){
 // Initial draw
 drawSpokes();
 Object.entries(WAREHOUSES).forEach(([k,w])=>drawWH(w.lat,w.lng,w.name,'#ef4444',10));
+
+// Tip popups - position fixed beside the icon
+document.addEventListener('click',function(){
+  document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
+  document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
+});
+document.querySelectorAll('.tip').forEach(function(tip){
+  tip.addEventListener('click',function(e){
+    e.stopPropagation();
+    var wasOpen=this.classList.contains('open');
+    document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
+    document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
+    if(!wasOpen){
+      var box=this.querySelector('.tip-box');
+      var rect=this.getBoundingClientRect();
+      box.style.left=(rect.right+8)+'px';
+      var top=rect.top-10;
+      box.style.display='block';
+      if(top+box.offsetHeight>window.innerHeight-20) top=window.innerHeight-box.offsetHeight-20;
+      if(top<10) top=10;
+      box.style.top=top+'px';
+      this.classList.add('open');
+    }
+  });
+});
 </script>
 </body>
 </html>
