@@ -6,30 +6,7 @@
 <title>NCR Warehouse Network Redesign</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
-// Tip popups - position fixed beside the icon
-document.addEventListener('click',function(){
-  document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
-  document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
-});
-document.querySelectorAll('.tip').forEach(function(tip){
-  tip.addEventListener('click',function(e){
-    e.stopPropagation();
-    var wasOpen=this.classList.contains('open');
-    document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
-    document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
-    if(!wasOpen){
-      var box=this.querySelector('.tip-box');
-      var rect=this.getBoundingClientRect();
-      box.style.left=(rect.right+8)+'px';
-      var top=rect.top-10;
-      box.style.display='block';
-      if(top+box.offsetHeight>window.innerHeight-20) top=window.innerHeight-box.offsetHeight-20;
-      if(top<10) top=10;
-      box.style.top=top+'px';
-      this.classList.add('open');
-    }
-  });
-});
+
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
