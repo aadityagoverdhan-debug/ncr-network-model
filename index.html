@@ -7,6 +7,50 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
 
+
+function showPanel(id){
+  document.getElementById(id+'-panel').style.display='block';
+}
+function hidePanel(id){
+  document.getElementById(id+'-panel').style.display='none';
+}
+function submitSuggestion(){
+  var cat=document.getElementById('sug-cat').value;
+  var text=document.getElementById('sug-text').value;
+  var name=document.getElementById('sug-name').value;
+  if(!text.trim()){alert('Please enter a suggestion');return;}
+  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
+  items.push({cat:cat,text:text,name:name||'Anonymous',date:new Date().toLocaleDateString()});
+  localStorage.setItem('ncr_suggestions',JSON.stringify(items));
+  document.getElementById('sug-text').value='';
+  document.getElementById('sug-name').value='';
+  renderSuggestions();
+  alert('Suggestion submitted! It will be reviewed.');
+}
+function renderSuggestions(){
+  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
+  var el=document.getElementById('sug-items');
+  if(!items.length){el.innerHTML='No suggestions yet';return;}
+  el.innerHTML=items.map(function(s,i){
+    return '<div style="background:#252836;padding:8px 12px;border-radius:6px;margin:6px 0;border-left:3px solid #10b981">'+
+      '<div style="display:flex;justify-content:space-between"><span style="color:#10b981;font-weight:600">'+s.cat+'</span><span style="color:#4b5563;font-size:10px">'+s.date+' · '+s.name+'</span></div>'+
+      '<div style="color:#c0c0c0;margin-top:4px">'+s.text+'</div></div>';
+  }).join('');
+}
+renderSuggestions();
+
+
+function calcWeight(){
+  var gmv=+document.getElementById('totalGMV').value*1e7;
+  var nds=+document.getElementById('dsCount').value;
+  if(nds<=0) nds=Math.round(SPOKES.length/+document.getElementById('spokesPerDS').value);
+  var dailyGMVperDS=gmv/30/Math.max(1,nds);
+  var gmvPerKg=+document.getElementById('gmvPerKg').value;
+  var weight=Math.round(dailyGMVperDS/gmvPerKg);
+  document.getElementById('dsWeight').value=weight;
+}
+calcWeight();
+
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -20,7 +64,7 @@ body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e0e0e
 .header .subtitle{font-size:12px;color:#6b7280}
 .container{display:flex;height:calc(100vh - 50px);overflow:hidden}
 .sidebar{width:340px;background:#1a1d27;overflow-y:auto;padding:14px;border-right:1px solid #2a2d3a;flex-shrink:0}
-.map-area{flex:1;display:flex;flex-direction:column;min-width:0}
+.map-area{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
 #map{height:calc(100vh - 330px);width:100%;position:relative;z-index:1}
 .results-panel{height:280px;background:#1a1d27;border-top:2px solid #3b82f6;overflow-y:auto;padding:14px 20px;flex-shrink:0}
 h2{font-size:12px;color:#818cf8;margin:14px 0 6px;text-transform:uppercase;letter-spacing:1px}
@@ -71,12 +115,14 @@ tr.winner td{background:#1a2e1a !important}
 <button class="tab" onclick="switchTab(2)">2 WH (Existing)</button>
 <button class="tab" onclick="switchTab(3)">2 WH (New)</button>
 <button class="tab" onclick="switchTab(4)">Compare</button>
+<button class="tab" onclick="showPanel('assumptions')" style="color:#f59e0b">Assumptions</button>
+<button class="tab" onclick="showPanel('suggestions')" style="color:#10b981">Suggest</button>
 </div>
 
 <h2>Network Settings</h2>
-<label>Monthly GMV (₹ Cr) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Monthly GMV</div><b>Total NCR monthly GMV in ₹ Crores.</b><br><br>• Distributed across Dark Stores proportionally based on spoke clustering<br>• Higher GMV = more DS needed to maintain ₹3-4L daily target per DS<br>• Current NCR GMV: ~₹60 Cr/month<br>• Affects DS count (auto mode) and per-DS economics</div> <input type="number" id="totalGMV" value="60" step="1"></label>
-<label>Avg spokes per DS <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Spokes per Dark Store</div><b>How many spokes each DS absorbs.</b><br><br>• More spokes/DS = fewer DS = higher GMV per DS<br>• Target: 3-4 spokes/DS for ~₹3-4L daily GMV<br>• At ₹60Cr monthly: 3 spokes/DS → ~59 DS → ~₹3.4L daily/DS<br>• Affects vehicle selection (higher GMV = heavier load = bigger truck)</div> <input type="number" id="spokesPerDS" value="3" min="2" max="10"></label>
-<label>DS count (0=auto) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Dark Store Count</div><b>Override DS count or auto-calculate.</b><br><br>• <b>0 = auto</b>: total spokes ÷ spokes per DS<br>• Set manually to test specific DS counts<br>• K-means clustering determines optimal DS locations<br>• Fixed seed ensures same result every run</div> <input type="number" id="dsCount" value="0" step="1"></label>
+<label>Monthly GMV (₹ Cr) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Monthly GMV</div><b>Total NCR monthly GMV in ₹ Crores.</b><br><br>• Distributed across Dark Stores proportionally based on spoke clustering<br>• Higher GMV = more DS needed to maintain ₹3-4L daily target per DS<br>• Current NCR GMV: ~₹60 Cr/month<br>• Affects DS count (auto mode) and per-DS economics</div> <input type="number" id="totalGMV" value="60" step="1" onchange="calcWeight()"></label>
+<label>Avg spokes per DS <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Spokes per Dark Store</div><b>How many spokes each DS absorbs.</b><br><br>• More spokes/DS = fewer DS = higher GMV per DS<br>• Target: 3-4 spokes/DS for ~₹3-4L daily GMV<br>• At ₹60Cr monthly: 3 spokes/DS → ~59 DS → ~₹3.4L daily/DS<br>• Affects vehicle selection (higher GMV = heavier load = bigger truck)</div> <input type="number" id="spokesPerDS" value="3" min="2" max="10" onchange="calcWeight()"></label>
+<label>DS count (0=auto) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Dark Store Count</div><b>Override DS count or auto-calculate.</b><br><br>• <b>0 = auto</b>: total spokes ÷ spokes per DS<br>• Set manually to test specific DS counts<br>• K-means clustering determines optimal DS locations<br>• Fixed seed ensures same result every run</div> <input type="number" id="dsCount" value="0" step="1" onchange="calcWeight()"></label>
 
 <h2>Transport Cost <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Transport Cost Model</div><b>Vehicle picked by DS daily weight (step function).</b><br><br>• ≤1T → Tata Ace (₹1,500 + ₹6/km)<br>• ≤2T → Bolero (₹2,500 + ₹8/km)<br>• ≤5T → Eicher (₹4,500 + ₹10/km)<br>• ≤7T → 14ft truck (₹6,000 + ₹12/km)<br><br>Per-km surcharge applies <b>beyond 30km base</b>. Bigger DS = bigger truck = higher cost per unit — this naturally caps optimal DS GMV at ₹3-4L.</div></h2>
 <div style="font-size:10px;color:#4b5563;margin:4px 0">Base trip cost + per-km surcharge beyond 30km. Vehicle picked by DS weight.</div>
@@ -87,7 +133,8 @@ tr.winner td{background:#1a2e1a !important}
 <span>Eicher (≤5T)</span><input type="number" id="costEicher" value="4500"><input type="number" id="kmEicher" value="10">
 <span>14ft (≤7T)</span><input type="number" id="cost14ft" value="6000"><input type="number" id="km14ft" value="12">
 </div>
-<label>DS daily weight (kg) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">DS Daily Weight</div><b>Average kg sent to each Dark Store per day.</b><br><br>• Determines which vehicle is used (step function)<br>• 800kg = Tata Ace (cheapest)<br>• If DS GMV grows → weight increases → needs Bolero/Eicher → cost jumps<br>• This is the key mechanism that makes ₹3-4L GMV optimal</div> <input type="number" id="dsWeight" value="800"></label>
+<label>GMV per kg (₹) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">GMV per Kg</div><b>Average selling price per kg of goods.</b><br><br>• Grocery avg: ~₹120/kg<br>• Used to calculate DS daily weight from GMV<br>• Weight = Daily GMV ÷ GMV per kg<br>• e.g. ₹4L GMV ÷ ₹120/kg = 3,333 kg</div> <input type="number" id="gmvPerKg" value="120" onchange="calcWeight()"></label>
+<label>DS daily weight (kg) <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">DS Daily Weight</div><b>Average kg sent to each Dark Store per day.</b><br><br>• Determines which vehicle is used (step function)<br>• 800kg = Tata Ace (cheapest)<br>• If DS GMV grows → weight increases → needs Bolero/Eicher → cost jumps<br>• This is the key mechanism that makes ₹3-4L GMV optimal</div> <input type="number" id="dsWeight" value="3333"></label>
 <label>STN trips/day <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">STN Trips per Day</div><b>Daily dispatch trips from WH to each DS.</b><br><br>• 1 = one delivery per day (standard)<br>• 2 = twice daily (higher service level, 2× transport cost)<br>• Monthly cost = trip cost × trips/day × 30 days<br>• All DS assumed same frequency</div> <input type="number" id="stnTrips" value="1"></label>
 <label>Road factor <span class="tipbtn" onclick="var b=this.nextElementSibling;var wasOpen=b.style.display==='block';document.querySelectorAll('.tipbox').forEach(function(x){x.style.display='none'});if(!wasOpen){var r=this.getBoundingClientRect();b.style.top=r.top+'px';b.style.display='block'}">ⓘ</span><div class="tipbox"><div class="tiptitle">Road Distance Factor</div><b>Fallback multiplier for aerial → road distance.</b><br><br>• <b>Actual OSRM road distances are used</b> for all 16 WH locations (precomputed)<br>• This factor is only used as fallback for custom locations<br>• OSRM measured: avg 1.36× across 21 NCR routes (range 1.06–1.74)<br>• Default 1.4 is conservative</div> <input type="number" id="roadFactor" value="1.4" step="0.1"></label>
 
@@ -172,6 +219,172 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 
 <div class="map-area">
+
+<div id="assumptions-panel" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:24px 32px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+<h2 style="color:#f59e0b;margin:0;font-size:18px;text-transform:none;letter-spacing:0">Model Assumptions & Logic</h2>
+<button onclick="hidePanel('assumptions')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 16px;border-radius:6px;cursor:pointer">✕ Close</button>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">DATA SOURCE</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• <b style="color:#e0e0e0">177 active CMO spokes</b> — matched by CP ID from active spoke sheet against Athena<br>
+• Source: <code>cmo_spokes</code> table, cross-checked with Google Sheet<br>
+• Regions: NCR C1 (46), C3 (33), C4 (41), C5 (29), C2 (27)<br>
+• Non-NCR excluded (LKO/VNS/Patna/Bihar — own WHs)<br>
+• No DPs, no motherhubs, no duplicates — only active CMO spokes
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">ROAD DISTANCES</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• <b style="color:#e0e0e0">Actual OSRM road distances</b> — 16 WHs × 177 spokes = 2,832 precomputed<br>
+• OpenStreetMap routing, NOT aerial/straight-line<br>
+• OSRM measured avg factor: 1.36× vs aerial (range 1.06–1.74)<br>
+• Road factor (1.4) only used as fallback for custom locations
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">COST MODEL</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• <b style="color:#e0e0e0">Only Rent + Transport compared</b><br>
+• Manpower excluded: same headcount needed regardless of location<br>
+• OPEX+Security excluded: same at any location<br>
+• Key tradeoff: 1 WH saves rent but pays more transport<br>
+• Transport = (trip cost + per-km surcharge beyond 30km) × trips/day × 30
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">VEHICLE SELECTION (Step Function)</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• Vehicle picked by DS daily weight:<br>
+&nbsp;&nbsp;≤1T → Tata Ace (₹1,500 + ₹6/km)<br>
+&nbsp;&nbsp;≤2T → Bolero (₹2,500 + ₹8/km)<br>
+&nbsp;&nbsp;≤5T → Eicher (₹4,500 + ₹10/km)<br>
+&nbsp;&nbsp;≤7T → 14ft truck (₹6,000 + ₹12/km)<br>
+• Per-km surcharge applies <b style="color:#e0e0e0">beyond 30km base</b><br>
+• Bigger DS = bigger truck = higher cost/unit → naturally caps optimal DS GMV
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">DS WEIGHT CALCULATION</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• <b style="color:#e0e0e0">Weight = Daily GMV ÷ GMV per kg</b><br>
+• Grocery GMV/kg ratio: ~₹120/kg<br>
+• At ₹4L daily GMV: 4,00,000 ÷ 120 = <b style="color:#f59e0b">3,333 kg</b><br>
+• 3,333 kg → needs <b style="color:#f59e0b">Eicher (≤5T)</b> vehicle<br>
+• This is why DS daily weight default = 3,333 kg
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">WAREHOUSE AREA</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• <b style="color:#e0e0e0">1-WH</b>: area = per-WH × multiplier (60K × 1.6 = 96K sqft)<br>
+• <b style="color:#e0e0e0">2-WH</b>: area = per-WH × 2 (60K × 2 = 120K sqft)<br>
+• 1 WH < 2× due to shared receiving, staging, office<br>
+• New WH rent target: ₹20-30/sqft (outside Delhi belt)<br>
+• Existing rents: GGN ₹14.5L, SNP ₹10.4L, BDH ₹12.6L
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">DS CLUSTERING</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• K-means algorithm with <b style="color:#e0e0e0">fixed seed (42)</b> — deterministic<br>
+• Target: ~₹3-4L daily GMV per DS<br>
+• DS location = centroid of spoke cluster<br>
+• WH-to-DS distance = avg of real road distances to cluster spokes<br>
+• Low-GMV spokes: close spoke, lose GMV (don't waste transport)
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">EXISTING WHs</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• <b style="color:#ef4444">Dadri WH: CLOSED</b> | <b style="color:#ef4444">GGN CDC: CLOSED</b><br>
+• Active: Gurgaon, Sonipat, Bahadurgarh<br>
+• 1-WH scenario: no existing bias — all evaluated as new<br>
+• 2-WH Existing: uses actual rents<br>
+• 2-WH New: uses ₹/sqft × area
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#60a5fa;font-size:13px">CTC RATES (Reference)</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• Haryana: ₹660/day | UP-NCR: ₹604 (-8%)<br>
+• UP-Other: ₹570 (-14%) | Patna: ₹490 (-26%)<br>
+• <b style="color:#e0e0e0">Not used in cost model</b> — MP same everywhere for same volume
+</div>
+</div>
+
+<div class="section">
+<div class="section-title" style="color:#ef4444;font-size:13px">LIMITATIONS</div>
+<div style="font-size:12px;color:#9ca3af;line-height:1.7">
+• GMV per spoke is estimated proportionally — actual spoke GMV not integrated yet<br>
+• Vehicle costs are defaults — pending vehicle team validation<br>
+• OSRM uses OpenStreetMap (may differ slightly from Google Maps)<br>
+• Does not account for: tolls, traffic, driver costs, vehicle availability<br>
+• Clustering is geographic only — no demand patterns or route optimization
+</div>
+</div>
+</div>
+<div style="color:#4b5563;font-size:10px;margin-top:16px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
+</div>
+
+<div id="suggestions-panel" style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:#0f1117;z-index:500;overflow-y:auto;padding:24px 32px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+<h2 style="color:#10b981;margin:0;font-size:18px;text-transform:none;letter-spacing:0">Suggestions & Change Requests</h2>
+<button onclick="hidePanel('suggestions')" style="background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 16px;border-radius:6px;cursor:pointer">✕ Close</button>
+</div>
+
+<div style="font-size:12px;color:#9ca3af;margin-bottom:16px">Submit suggestions for model changes. These will be reviewed and pushed as updates.</div>
+
+<div class="section" style="margin-bottom:12px">
+<label style="flex-direction:column;align-items:flex-start;gap:4px">
+<span style="color:#818cf8;font-weight:600">Category</span>
+<select id="sug-cat" style="width:100%">
+<option>Vehicle Costs</option>
+<option>DS Weight / GMV</option>
+<option>Rent Assumptions</option>
+<option>WH Area</option>
+<option>New Location to Add</option>
+<option>Spoke Data Correction</option>
+<option>Distance / Route Issue</option>
+<option>Other</option>
+</select>
+</label>
+</div>
+
+<div class="section" style="margin-bottom:12px">
+<label style="flex-direction:column;align-items:flex-start;gap:4px">
+<span style="color:#818cf8;font-weight:600">Your Suggestion</span>
+<textarea id="sug-text" rows="4" style="width:100%;background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:8px;border-radius:6px;font-size:12px;font-family:inherit;resize:vertical" placeholder="e.g., Ace trip cost should be ₹1,800 not ₹1,500 based on current vendor rates..."></textarea>
+</label>
+</div>
+
+<div class="section" style="margin-bottom:12px">
+<label style="flex-direction:column;align-items:flex-start;gap:4px">
+<span style="color:#818cf8;font-weight:600">Your Name</span>
+<input type="text" id="sug-name" style="width:100%;background:#252836;border:1px solid #3a3d4a;color:#e0e0e0;padding:6px 8px;border-radius:6px;font-size:12px" placeholder="e.g., Rahul - Vehicle Team">
+</label>
+</div>
+
+<button onclick="submitSuggestion()" style="background:#10b981;color:#fff;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700">Submit Suggestion</button>
+
+<div id="sug-list" style="margin-top:20px">
+<h3 style="color:#818cf8;font-size:13px;margin-bottom:8px">Previous Suggestions</h3>
+<div id="sug-items" style="font-size:12px;color:#6b7280">No suggestions yet</div>
+</div>
+</div>
 <div id="map"></div>
 <div class="results-panel" id="results">
 <div class="info-box" style="border-color:#f59e0b">
@@ -666,6 +879,50 @@ function scenarioCompare(dsList){
 // Initial draw
 drawSpokes();
 Object.entries(WAREHOUSES).forEach(([k,w])=>drawWH(w.lat,w.lng,w.name,'#ef4444',10));
+
+function showPanel(id){
+  document.getElementById(id+'-panel').style.display='block';
+}
+function hidePanel(id){
+  document.getElementById(id+'-panel').style.display='none';
+}
+function submitSuggestion(){
+  var cat=document.getElementById('sug-cat').value;
+  var text=document.getElementById('sug-text').value;
+  var name=document.getElementById('sug-name').value;
+  if(!text.trim()){alert('Please enter a suggestion');return;}
+  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
+  items.push({cat:cat,text:text,name:name||'Anonymous',date:new Date().toLocaleDateString()});
+  localStorage.setItem('ncr_suggestions',JSON.stringify(items));
+  document.getElementById('sug-text').value='';
+  document.getElementById('sug-name').value='';
+  renderSuggestions();
+  alert('Suggestion submitted! It will be reviewed.');
+}
+function renderSuggestions(){
+  var items=JSON.parse(localStorage.getItem('ncr_suggestions')||'[]');
+  var el=document.getElementById('sug-items');
+  if(!items.length){el.innerHTML='No suggestions yet';return;}
+  el.innerHTML=items.map(function(s,i){
+    return '<div style="background:#252836;padding:8px 12px;border-radius:6px;margin:6px 0;border-left:3px solid #10b981">'+
+      '<div style="display:flex;justify-content:space-between"><span style="color:#10b981;font-weight:600">'+s.cat+'</span><span style="color:#4b5563;font-size:10px">'+s.date+' · '+s.name+'</span></div>'+
+      '<div style="color:#c0c0c0;margin-top:4px">'+s.text+'</div></div>';
+  }).join('');
+}
+renderSuggestions();
+
+
+function calcWeight(){
+  var gmv=+document.getElementById('totalGMV').value*1e7;
+  var nds=+document.getElementById('dsCount').value;
+  if(nds<=0) nds=Math.round(SPOKES.length/+document.getElementById('spokesPerDS').value);
+  var dailyGMVperDS=gmv/30/Math.max(1,nds);
+  var gmvPerKg=+document.getElementById('gmvPerKg').value;
+  var weight=Math.round(dailyGMVperDS/gmvPerKg);
+  document.getElementById('dsWeight').value=weight;
+}
+calcWeight();
+
 </script>
 </body>
 </html>
