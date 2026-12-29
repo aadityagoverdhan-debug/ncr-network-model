@@ -82,6 +82,12 @@ function calcWeight(){
 }
 calcWeight();
 
+
+var dragging=false;
+function startDrag(e){dragging=true;document.addEventListener('mousemove',doDrag);document.addEventListener('mouseup',stopDrag);e.preventDefault();}
+function doDrag(e){if(!dragging)return;var sb=document.querySelector('.sidebar');var w=e.clientX;if(w>280&&w<600){sb.style.width=w+'px';map.invalidateSize();}}
+function stopDrag(){dragging=false;document.removeEventListener('mousemove',doDrag);document.removeEventListener('mouseup',stopDrag);}
+
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -252,6 +258,9 @@ tr.winner td{background:#1a2e1a !important}
 <div style="color:#4b5563;font-size:10px;margin-top:8px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
 </div>
 </div>
+</div>
+<div id="drag-handle" style="width:6px;background:#2a2d3a;cursor:col-resize;flex-shrink:0;display:flex;align-items:center;justify-content:center" onmousedown="startDrag(event)">
+<div style="width:2px;height:30px;background:#4b5563;border-radius:2px"></div>
 </div>
 
 <div class="map-area">
@@ -952,6 +961,12 @@ function calcWeight(){
   document.getElementById('dsWeight').value=weight;
 }
 calcWeight();
+
+
+var dragging=false;
+function startDrag(e){dragging=true;document.addEventListener('mousemove',doDrag);document.addEventListener('mouseup',stopDrag);e.preventDefault();}
+function doDrag(e){if(!dragging)return;var sb=document.querySelector('.sidebar');var w=e.clientX;if(w>280&&w<600){sb.style.width=w+'px';map.invalidateSize();}}
+function stopDrag(){dragging=false;document.removeEventListener('mousemove',doDrag);document.removeEventListener('mouseup',stopDrag);}
 
 </script>
 </body>
