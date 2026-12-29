@@ -99,6 +99,70 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 
 <button class="btn" onclick="run()">▶ Run Simulation</button>
+
+<div style="margin-top:12px">
+<button onclick="document.getElementById('notes-panel').style.display=document.getElementById('notes-panel').style.display==='none'?'block':'none'" style="background:none;border:1px solid #3a3d4a;color:#60a5fa;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;width:100%">ⓘ Assumptions & Notes</button>
+<div id="notes-panel" style="display:none;margin-top:8px;font-size:11px;color:#9ca3af;line-height:1.6">
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">DATA SOURCE</div>
+<div>• <b>177 active CMO spokes</b> matched by CP ID from the active spoke sheet</div>
+<div>• Source: <code>cmo_spokes</code> table (Athena) cross-checked with Google Sheet</div>
+<div>• Regions: NCR C1 (46), C3 (33), C4 (41), C5 (29), C2 (27), Gurgaon (11), Abhinandan+Akshay+Rahul groups</div>
+<div>• Non-NCR spokes (LKO/VNS/Patna/Bihar/Jaipur) excluded — served by their own regional WHs</div>
+<div>• No DPs included — only active CMO spokes</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">ROAD DISTANCES</div>
+<div>• <b>Actual OSRM road distances</b> precomputed for all 16 WH locations × 177 spokes = 2,832 real distances</div>
+<div>• NOT aerial/straight-line — actual road routing via OpenStreetMap</div>
+<div>• OSRM measured avg factor: 1.36× (range 1.06–1.74) vs aerial</div>
+<div>• Road factor (1.4) used only as fallback for locations not in precomputed matrix</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">COST MODEL</div>
+<div>• <b>Only Rent + Transport compared</b> — Manpower & OPEX are same at any location, so excluded</div>
+<div>• Transport = (vehicle trip cost + per-km surcharge beyond 30km) × trips/day × 30 days</div>
+<div>• Vehicle picked by DS daily weight (step function): ≤1T→Ace, ≤2T→Bolero, ≤5T→Eicher, ≤7T→14ft</div>
+<div>• Per-km surcharge is vehicle-specific (Ace ₹6/km, Bolero ₹8, Eicher ₹10, 14ft ₹12)</div>
+<div>• 30km base distance included in trip cost — surcharge only beyond 30km</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">WAREHOUSE AREA</div>
+<div>• <b>1-WH scenario</b>: area = per-WH area × multiplier (60K × 1.6 = 96K sqft)</div>
+<div>• <b>2-WH scenario</b>: area = per-WH area × 2 (60K × 2 = 120K sqft total)</div>
+<div>• 1 WH needs less than 2× area due to economies of scale (shared receiving, staging, office)</div>
+<div>• New WH rent: ₹25/sqft target (outside Delhi belt: ₹20-30 range)</div>
+<div>• Existing WH rents from Nov 2026 Cost_Summary actuals</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">DS CLUSTERING</div>
+<div>• K-means algorithm with fixed seed (deterministic — same result every run)</div>
+<div>• Target: ~₹3-4L daily GMV per DS (adjustable via spokes/DS input)</div>
+<div>• DS location = centroid of its assigned spoke cluster</div>
+<div>• WH-to-DS distance = average of actual road distances to all spokes in that DS cluster</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">BUSINESS RULES</div>
+<div>• Low-GMV spokes: close the spoke, lose GMV — don't open DS there (transport cost > margin)</div>
+<div>• If area GMV grows significantly, multiple DS can serve same area</div>
+<div>• DS GMV is a natural output of the vehicle cost step function — bigger DS needs bigger truck = higher cost/unit</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">EXISTING WHs</div>
+<div>• <b>Dadri WH: CLOSED</b> | <b>GGN CDC: CLOSED</b></div>
+<div>• 3 existing: Gurgaon (₹14.5L rent), Sonipat (₹10.4L), Bahadurgarh (₹12.6L)</div>
+<div>• 1-WH scenario treats all locations equally (no existing bias) — evaluates as new WH</div>
+<div>• 2-WH Existing uses actual rents | 2-WH New uses ₹/sqft × area</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">CTC RATES (reference)</div>
+<div>• Haryana: ₹660/day | UP-NCR (Dadri/Noida): ₹604 (-8%) | UP-Other: ₹570 (-14%)</div>
+<div>• LKO/VNS: ₹570 | Patna: ₹490</div>
+<div>• Not used in cost comparison — MP same everywhere for same volume</div>
+
+<div style="color:#818cf8;font-weight:600;margin:8px 0 4px">LIMITATIONS</div>
+<div>• GMV per spoke is estimated proportionally — actual spoke-wise GMV data not yet integrated</div>
+<div>• Vehicle costs are defaults — pending vehicle team validation</div>
+<div>• OSRM road distances use OpenStreetMap data (may differ slightly from Google Maps)</div>
+<div>• Model does not account for: toll costs, time-of-day traffic, vehicle availability, driver costs separately</div>
+<div>• Clustering is geographic only — does not consider demand patterns, delivery windows, or route optimization</div>
+
+<div style="color:#4b5563;font-size:10px;margin-top:8px">Last updated: 29 Dec 2026 | Data: CMO spokes Dec 2026 | Distances: OSRM Dec 2026</div>
+</div>
+</div>
 </div>
 
 <div class="map-area">
