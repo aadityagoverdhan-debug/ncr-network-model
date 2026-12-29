@@ -73,7 +73,7 @@ function switchSection(name){
     btn.style.background=s===name?'#3b82f6':'transparent';
     btn.style.color=s===name?'#fff':s==='assumptions'?'#f59e0b':'#10b981';
     var panel=document.getElementById('overlay-'+s);
-    if(panel) panel.style.display=s===name?'block':'none';
+    if(panel) panel.style.display=(s===name&&s!=='model')?'block':'none';
   });
   if(name==='versions')renderVersions();
 }
@@ -251,6 +251,7 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 </div>
 
+</div>
 </div>
 
 </div>
@@ -981,7 +982,7 @@ function switchSection(name){
     btn.style.background=s===name?'#3b82f6':'transparent';
     btn.style.color=s===name?'#fff':s==='assumptions'?'#f59e0b':'#10b981';
     var panel=document.getElementById('overlay-'+s);
-    if(panel) panel.style.display=s===name?'block':'none';
+    if(panel) panel.style.display=(s===name&&s!=='model')?'block':'none';
   });
   if(name==='versions')renderVersions();
 }
