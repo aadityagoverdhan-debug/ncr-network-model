@@ -10,11 +10,10 @@
 </script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-.tip{position:relative;display:inline-block;cursor:pointer;color:#3b82f6;font-size:13px;margin-left:4px;user-select:none}
-.tip .tip-box{display:none;position:fixed;width:280px;background:#1a1d27;border:1px solid #3b82f6;border-radius:8px;padding:10px 12px;font-size:11px;color:#c0c0c0;line-height:1.6;z-index:1001;box-shadow:0 4px 16px rgba(0,0,0,0.6)}
-.tip.open .tip-box{display:block}
-.tip .tip-box b{color:#e0e0e0}
-.tip .tip-box .tip-title{color:#60a5fa;font-weight:700;font-size:14px;margin-bottom:6px;border-bottom:1px solid #2a2d3a;padding-bottom:4px}
+.tipbtn{cursor:pointer;color:#3b82f6;font-size:13px;margin-left:4px;display:inline}
+.tipbox{display:none;background:#1a1d27;border:1px solid #3b82f6;border-radius:8px;padding:10px 12px;font-size:11px;color:#c0c0c0;line-height:1.6;margin:4px 0}
+.tipbox b{color:#e0e0e0}
+.tipbox .tiptitle{color:#60a5fa;font-weight:700;font-size:12px;margin-bottom:4px}
 body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e0e0e0}
 .header{background:#1a1d27;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a2d3a}
 .header h1{font-size:18px;color:#60a5fa}
@@ -75,11 +74,11 @@ tr.winner td{background:#1a2e1a !important}
 </div>
 
 <h2>Network Settings</h2>
-<label>Monthly GMV (₹ Cr) <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Monthly GMV</div><b>Total NCR monthly GMV in ₹ Crores.</b><br><br>• Distributed across Dark Stores proportionally based on spoke clustering<br>• Higher GMV = more DS needed to maintain ₹3-4L daily target per DS<br>• Current NCR GMV: ~₹60 Cr/month<br>• Affects DS count (auto mode) and per-DS economics</div></span> <input type="number" id="totalGMV" value="60" step="1"></label>
-<label>Avg spokes per DS <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Spokes per Dark Store</div><b>How many spokes each DS absorbs.</b><br><br>• More spokes/DS = fewer DS = higher GMV per DS<br>• Target: 3-4 spokes/DS for ~₹3-4L daily GMV<br>• At ₹60Cr monthly: 3 spokes/DS → ~59 DS → ~₹3.4L daily/DS<br>• Affects vehicle selection (higher GMV = heavier load = bigger truck)</div></span> <input type="number" id="spokesPerDS" value="3" min="2" max="10"></label>
-<label>DS count (0=auto) <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Dark Store Count</div><b>Override DS count or auto-calculate.</b><br><br>• <b>0 = auto</b>: total spokes ÷ spokes per DS<br>• Set manually to test specific DS counts<br>• K-means clustering determines optimal DS locations<br>• Fixed seed ensures same result every run</div></span> <input type="number" id="dsCount" value="0" step="1"></label>
+<label>Monthly GMV (₹ Cr) <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Monthly GMV</div><b>Total NCR monthly GMV in ₹ Crores.</b><br><br>• Distributed across Dark Stores proportionally based on spoke clustering<br>• Higher GMV = more DS needed to maintain ₹3-4L daily target per DS<br>• Current NCR GMV: ~₹60 Cr/month<br>• Affects DS count (auto mode) and per-DS economics</div> <input type="number" id="totalGMV" value="60" step="1"></label>
+<label>Avg spokes per DS <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Spokes per Dark Store</div><b>How many spokes each DS absorbs.</b><br><br>• More spokes/DS = fewer DS = higher GMV per DS<br>• Target: 3-4 spokes/DS for ~₹3-4L daily GMV<br>• At ₹60Cr monthly: 3 spokes/DS → ~59 DS → ~₹3.4L daily/DS<br>• Affects vehicle selection (higher GMV = heavier load = bigger truck)</div> <input type="number" id="spokesPerDS" value="3" min="2" max="10"></label>
+<label>DS count (0=auto) <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Dark Store Count</div><b>Override DS count or auto-calculate.</b><br><br>• <b>0 = auto</b>: total spokes ÷ spokes per DS<br>• Set manually to test specific DS counts<br>• K-means clustering determines optimal DS locations<br>• Fixed seed ensures same result every run</div> <input type="number" id="dsCount" value="0" step="1"></label>
 
-<h2>Transport Cost <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Transport Cost Model</div><b>Vehicle picked by DS daily weight (step function).</b><br><br>• ≤1T → Tata Ace (₹1,500 + ₹6/km)<br>• ≤2T → Bolero (₹2,500 + ₹8/km)<br>• ≤5T → Eicher (₹4,500 + ₹10/km)<br>• ≤7T → 14ft truck (₹6,000 + ₹12/km)<br><br>Per-km surcharge applies <b>beyond 30km base</b>. Bigger DS = bigger truck = higher cost per unit — this naturally caps optimal DS GMV at ₹3-4L.</div></span></h2>
+<h2>Transport Cost <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Transport Cost Model</div><b>Vehicle picked by DS daily weight (step function).</b><br><br>• ≤1T → Tata Ace (₹1,500 + ₹6/km)<br>• ≤2T → Bolero (₹2,500 + ₹8/km)<br>• ≤5T → Eicher (₹4,500 + ₹10/km)<br>• ≤7T → 14ft truck (₹6,000 + ₹12/km)<br><br>Per-km surcharge applies <b>beyond 30km base</b>. Bigger DS = bigger truck = higher cost per unit — this naturally caps optimal DS GMV at ₹3-4L.</div></h2>
 <div style="font-size:10px;color:#4b5563;margin:4px 0">Base trip cost + per-km surcharge beyond 30km. Vehicle picked by DS weight.</div>
 <div style="display:grid;grid-template-columns:1fr 80px 80px;gap:2px;font-size:11px;margin:4px 0">
 <span style="color:#818cf8;font-weight:600">Vehicle</span><span style="color:#818cf8;font-weight:600;text-align:right">Trip ₹</span><span style="color:#818cf8;font-weight:600;text-align:right">₹/km</span>
@@ -88,14 +87,14 @@ tr.winner td{background:#1a2e1a !important}
 <span>Eicher (≤5T)</span><input type="number" id="costEicher" value="4500"><input type="number" id="kmEicher" value="10">
 <span>14ft (≤7T)</span><input type="number" id="cost14ft" value="6000"><input type="number" id="km14ft" value="12">
 </div>
-<label>DS daily weight (kg) <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">DS Daily Weight</div><b>Average kg sent to each Dark Store per day.</b><br><br>• Determines which vehicle is used (step function)<br>• 800kg = Tata Ace (cheapest)<br>• If DS GMV grows → weight increases → needs Bolero/Eicher → cost jumps<br>• This is the key mechanism that makes ₹3-4L GMV optimal</div></span> <input type="number" id="dsWeight" value="800"></label>
-<label>STN trips/day <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">STN Trips per Day</div><b>Daily dispatch trips from WH to each DS.</b><br><br>• 1 = one delivery per day (standard)<br>• 2 = twice daily (higher service level, 2× transport cost)<br>• Monthly cost = trip cost × trips/day × 30 days<br>• All DS assumed same frequency</div></span> <input type="number" id="stnTrips" value="1"></label>
-<label>Road factor <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Road Distance Factor</div><b>Fallback multiplier for aerial → road distance.</b><br><br>• <b>Actual OSRM road distances are used</b> for all 16 WH locations (precomputed)<br>• This factor is only used as fallback for custom locations<br>• OSRM measured: avg 1.36× across 21 NCR routes (range 1.06–1.74)<br>• Default 1.4 is conservative</div></span> <input type="number" id="roadFactor" value="1.4" step="0.1"></label>
+<label>DS daily weight (kg) <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">DS Daily Weight</div><b>Average kg sent to each Dark Store per day.</b><br><br>• Determines which vehicle is used (step function)<br>• 800kg = Tata Ace (cheapest)<br>• If DS GMV grows → weight increases → needs Bolero/Eicher → cost jumps<br>• This is the key mechanism that makes ₹3-4L GMV optimal</div> <input type="number" id="dsWeight" value="800"></label>
+<label>STN trips/day <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">STN Trips per Day</div><b>Daily dispatch trips from WH to each DS.</b><br><br>• 1 = one delivery per day (standard)<br>• 2 = twice daily (higher service level, 2× transport cost)<br>• Monthly cost = trip cost × trips/day × 30 days<br>• All DS assumed same frequency</div> <input type="number" id="stnTrips" value="1"></label>
+<label>Road factor <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Road Distance Factor</div><b>Fallback multiplier for aerial → road distance.</b><br><br>• <b>Actual OSRM road distances are used</b> for all 16 WH locations (precomputed)<br>• This factor is only used as fallback for custom locations<br>• OSRM measured: avg 1.36× across 21 NCR routes (range 1.06–1.74)<br>• Default 1.4 is conservative</div> <input type="number" id="roadFactor" value="1.4" step="0.1"></label>
 
-<h2>Warehouse Costs <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Warehouse Cost Model</div><b>Only Rent + Transport are compared.</b><br><br>• <b>Manpower excluded</b>: same headcount needed regardless of WH location (same min wage zone)<br>• <b>OPEX+Security excluded</b>: same at any location<br>• Key tradeoff: 1 WH saves rent (96K vs 120K sqft) but pays more transport<br>• Avoid Delhi belt for rent (₹40-50/sqft vs ₹20-30 outside)</div></span></h2>
-<label>Rent ₹/sqft (new WH) <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Rent per Sqft</div><b>Monthly rent for a new warehouse location.</b><br><br>• Target: ₹20-30/sqft outside Delhi belt<br>• Delhi/Gurgaon: ₹40-50/sqft (too expensive)<br>• UP/Haryana outskirts: ₹20-25/sqft<br>• Existing rents: GGN ₹14.5L, SNP ₹10.4L, BDH ₹12.6L</div></span> <input type="number" id="rentPerSqft" value="25"></label>
-<label>Per WH area (2-WH) sqft <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">Warehouse Area (2-WH)</div><b>Area of each warehouse in the 2-WH scenario.</b><br><br>• 2-WH total: 60K × 2 = 120K sqft<br>• 1-WH: uses area × multiplier (60K × 1.6 = 96K sqft)<br>• 1 WH needs less than 2× due to shared receiving, staging, office space</div></span> <input type="number" id="whArea" value="60000"></label>
-<label>1-WH area multiplier <span class="tip" onclick="this.classList.toggle('open');event.stopPropagation()">ⓘ<div class="tip-box"><div class="tip-title">1-WH Area Multiplier</div><b>How much bigger a single WH needs to be vs each of 2 WHs.</b><br><br>• 1.6× = 96K sqft (vs 60K per WH in 2-WH = 120K total)<br>• Economies of scale: shared docks, staging, office, equipment<br>• 1 WH rent: ₹25 × 96K = ₹24L/mo<br>• 2 WH rent: ₹25 × 120K = ₹30L/mo<br>• 1 WH saves ₹6L/mo rent but has higher transport</div></span> <input type="number" id="areaMultiplier" value="1.6" step="0.1"></label>
+<h2>Warehouse Costs <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Warehouse Cost Model</div><b>Only Rent + Transport are compared.</b><br><br>• <b>Manpower excluded</b>: same headcount needed regardless of WH location (same min wage zone)<br>• <b>OPEX+Security excluded</b>: same at any location<br>• Key tradeoff: 1 WH saves rent (96K vs 120K sqft) but pays more transport<br>• Avoid Delhi belt for rent (₹40-50/sqft vs ₹20-30 outside)</div></h2>
+<label>Rent ₹/sqft (new WH) <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Rent per Sqft</div><b>Monthly rent for a new warehouse location.</b><br><br>• Target: ₹20-30/sqft outside Delhi belt<br>• Delhi/Gurgaon: ₹40-50/sqft (too expensive)<br>• UP/Haryana outskirts: ₹20-25/sqft<br>• Existing rents: GGN ₹14.5L, SNP ₹10.4L, BDH ₹12.6L</div> <input type="number" id="rentPerSqft" value="25"></label>
+<label>Per WH area (2-WH) sqft <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">Warehouse Area (2-WH)</div><b>Area of each warehouse in the 2-WH scenario.</b><br><br>• 2-WH total: 60K × 2 = 120K sqft<br>• 1-WH: uses area × multiplier (60K × 1.6 = 96K sqft)<br>• 1 WH needs less than 2× due to shared receiving, staging, office space</div> <input type="number" id="whArea" value="60000"></label>
+<label>1-WH area multiplier <span class="tipbtn" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='block'?'none':'block'">ⓘ</span><div class="tipbox"><div class="tiptitle">1-WH Area Multiplier</div><b>How much bigger a single WH needs to be vs each of 2 WHs.</b><br><br>• 1.6× = 96K sqft (vs 60K per WH in 2-WH = 120K total)<br>• Economies of scale: shared docks, staging, office, equipment<br>• 1 WH rent: ₹25 × 96K = ₹24L/mo<br>• 2 WH rent: ₹25 × 120K = ₹30L/mo<br>• 1 WH saves ₹6L/mo rent but has higher transport</div> <input type="number" id="areaMultiplier" value="1.6" step="0.1"></label>
 <div style="font-size:10px;color:#4b5563;margin:4px 0">1 WH: 96K sqft = ₹24L rent | 2 WH: 60K×2 = ₹30L rent. MP & OPEX excluded (same everywhere).</div>
 
 <h2>Existing WH Rent (₹L/month)</h2>
@@ -667,31 +666,6 @@ function scenarioCompare(dsList){
 // Initial draw
 drawSpokes();
 Object.entries(WAREHOUSES).forEach(([k,w])=>drawWH(w.lat,w.lng,w.name,'#ef4444',10));
-
-// Tip popups - position fixed beside the icon
-document.addEventListener('click',function(){
-  document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
-  document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
-});
-document.querySelectorAll('.tip').forEach(function(tip){
-  tip.addEventListener('click',function(e){
-    e.stopPropagation();
-    var wasOpen=this.classList.contains('open');
-    document.querySelectorAll('.tip-box').forEach(function(b){b.style.display='none';});
-    document.querySelectorAll('.tip').forEach(function(t){t.classList.remove('open');});
-    if(!wasOpen){
-      var box=this.querySelector('.tip-box');
-      var rect=this.getBoundingClientRect();
-      box.style.left=(rect.right+8)+'px';
-      var top=rect.top-10;
-      box.style.display='block';
-      if(top+box.offsetHeight>window.innerHeight-20) top=window.innerHeight-box.offsetHeight-20;
-      if(top<10) top=10;
-      box.style.top=top+'px';
-      this.classList.add('open');
-    }
-  });
-});
 </script>
 </body>
 </html>
