@@ -562,7 +562,7 @@ function whCost(wh,dsList,label,isNew,isSingleWH){
       d=haversine(wh,ds)*roadFactor; // fallback
     }
     avgD+=d;maxD=Math.max(maxD,d);
-    transport+=(vc.trip+Math.max(0,d-30)*vc.km)*trips*30;
+    let monthlyKm=d*2*trips*30;let excessKm=Math.max(0,monthlyKm-vc.inclKm);transport+=vc.monthly+excessKm*vc.extraKm;
   });
   avgD/=Math.max(1,dsList.length);
 
